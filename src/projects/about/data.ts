@@ -4,8 +4,12 @@
 export type TimelineEntry = {
   title: string;
   org: string;
-  start: string;
-  end: string;
+  /** Display label for the date range. */
+  range: string;
+  /** Year + month (1-12) used only to draw the date ruler. */
+  from: [number, number];
+  /** null means present. */
+  to: [number, number] | null;
   kind: "work" | "education";
 };
 
@@ -13,8 +17,15 @@ export type Interest = {
   name: string;
   /** Set only for experiments that already have a route. */
   href?: string;
-  /** TODO: replace with a personal line in Akshaj's own words. */
-  line: string;
+  /**
+   * One line on the idea, in Akshaj's own words.
+   * TODO: Akshaj to supply. Left unset so no unapproved copy is shown.
+   * (Draft wording from the mockup, not yet approved: fog "Explore the city to
+   * uncover it."; ratings "Rate the parts of the city you know."; radius "See
+   * what sits within reach of any point."; moving "The real cost of a move,
+   * worked out."; recipe "Combine ingredients and see what they make.")
+   */
+  line?: string;
 };
 
 export const profile = {
@@ -23,24 +34,25 @@ export const profile = {
   bio: "Senior Data Scientist who leads a small team on anomaly detection, forecasting and LLM-based systems.",
 };
 
+/** Where the date ruler ends (year, month). Fixed because pages are prerendered; bump when updating the timeline. */
+export const RULER_END: [number, number] = [2026, 12];
+
 // Newest first.
 export const timeline: TimelineEntry[] = [
-  { title: "Senior Data Scientist", org: "FinOpsly", start: "Nov 2025", end: "Present", kind: "work" },
-  { title: "Data Scientist", org: "FinOpsly", start: "Feb 2025", end: "Nov 2025", kind: "work" },
-  { title: "Data Science Intern", org: "FinOpsly", start: "Jun 2024", end: "Dec 2024", kind: "work" },
-  { title: "MS Business Analytics", org: "Clark University, USA", start: "Aug 2023", end: "Dec 2024", kind: "education" },
-  { title: "Business Analyst", org: "Evolve Consultants", start: "Jun 2022", end: "Jul 2023", kind: "work" },
-  { title: "B.Tech Computer Science", org: "Delhi Technological University", start: "2018", end: "2022", kind: "education" },
+  { title: "Senior Data Scientist", org: "FinOpsly", range: "Nov 2025 – now", from: [2025, 11], to: null, kind: "work" },
+  { title: "Data Scientist", org: "FinOpsly", range: "Feb – Nov 2025", from: [2025, 2], to: [2025, 11], kind: "work" },
+  { title: "Data Science Intern", org: "FinOpsly", range: "Jun – Dec 2024", from: [2024, 6], to: [2024, 12], kind: "work" },
+  { title: "MS Business Analytics", org: "Clark University, USA", range: "Aug 2023 – Dec 2024", from: [2023, 8], to: [2024, 12], kind: "education" },
+  { title: "Business Analyst", org: "Evolve Consultants", range: "Jun 2022 – Jul 2023", from: [2022, 6], to: [2023, 7], kind: "work" },
+  { title: "B.Tech Computer Science", org: "Delhi Technological University", range: "2018 – 2022", from: [2018, 8], to: [2022, 6], kind: "education" },
 ];
 
-const TODO_LINE = "TODO: one line on the idea, in Akshaj's own words.";
-
 export const interests: Interest[] = [
-  { name: "Bengaluru fog-of-war map", href: "/fog", line: TODO_LINE },
-  { name: "Neighbourhood ratings", line: TODO_LINE },
-  { name: "City radius", line: TODO_LINE },
-  { name: "Moving economics", line: TODO_LINE },
-  { name: "Recipe combiner", href: "/craft", line: TODO_LINE },
+  { name: "Bengaluru fog-of-war map", href: "/fog" },
+  { name: "Neighbourhood ratings" },
+  { name: "City radius" },
+  { name: "Moving economics" },
+  { name: "Recipe combiner", href: "/craft" },
 ];
 
 export const contact = {

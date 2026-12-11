@@ -1,23 +1,15 @@
 import Link from "next/link";
-import { rooms } from "@/lib/routes";
+import { NavLinks } from "./NavLinks";
 
 export function SiteHeader() {
   return (
-    <header className="border-b border-border">
-      <div className="mx-auto flex max-w-3xl flex-wrap items-center justify-between gap-x-6 gap-y-2 px-4 py-3 sm:px-6">
-        <Link href="/" className="font-semibold">
+    <header>
+      <div className="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-x-6 gap-y-1 px-5 py-4 sm:px-8">
+        <Link href="/" className="py-2 font-display text-xs font-bold">
           akshaj-lab
         </Link>
         <nav aria-label="Main">
-          <ul className="flex gap-4">
-            {rooms.map((r) => (
-              <li key={r.href}>
-                <Link href={r.href} className="py-2 text-muted underline-offset-4 hover:text-foreground hover:underline">
-                  {r.label}
-                </Link>
-              </li>
-            ))}
-          </ul>
+          <NavLinks />
         </nav>
       </div>
     </header>

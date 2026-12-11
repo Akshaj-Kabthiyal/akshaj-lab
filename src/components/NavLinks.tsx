@@ -1,0 +1,29 @@
+"use client";
+
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+import { rooms } from "@/lib/routes";
+
+export function NavLinks() {
+  const pathname = usePathname();
+  return (
+    <ul className="flex gap-5">
+      {rooms.map((r) => {
+        const current = pathname === r.href;
+        return (
+          <li key={r.href}>
+            <Link
+              href={r.href}
+              aria-current={current ? "page" : undefined}
+              className={`inline-block py-2 font-display text-xs font-semibold underline-offset-8 hover:text-foreground ${
+                current ? "text-foreground underline decoration-accent decoration-2" : "text-muted"
+              }`}
+            >
+              {r.label}
+            </Link>
+          </li>
+        );
+      })}
+    </ul>
+  );
+}
