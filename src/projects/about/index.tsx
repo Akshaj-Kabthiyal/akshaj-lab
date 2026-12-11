@@ -11,7 +11,7 @@ export function About() {
       <header className="relative">
         <Badge />
         <p lang="hi" className="text-2xl text-accent">नमस्ते</p>
-        <h1 className="mt-2 text-[clamp(2.5rem,10vw,6rem)] font-extrabold leading-[0.95]">
+        <h1 className="!font-text mt-2 text-[clamp(3rem,13.5vw,6.5rem)] font-bold leading-[1.08] tracking-[-0.04em]">
           Akshaj<br />Kabthiyal
         </h1>
         <p className="mt-6 max-w-2xl font-serif text-2xl leading-snug sm:text-3xl">{profile.bio}</p>

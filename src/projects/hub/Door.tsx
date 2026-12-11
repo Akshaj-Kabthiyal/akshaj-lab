@@ -31,38 +31,65 @@ function RulerPreview() {
   );
 }
 
-function CraftPreview() {
-  const chip =
-    "rounded-full border border-current px-2.5 py-0.5 text-xs transition-transform duration-500 ease-out motion-reduce:transition-none";
-  return (
-    <div
-      aria-hidden
-      className="pointer-events-none absolute left-5 top-5 hidden items-center gap-1 text-background/70 opacity-0 transition-opacity duration-300 group-hover:opacity-100 sm:flex"
-    >
-      <span className={`${chip} -translate-x-1 group-hover:translate-x-3`}>fire</span>
-      <span className="w-4 text-center opacity-0 transition-opacity duration-300 group-hover:opacity-100">+</span>
-      <span className={`${chip} translate-x-1 group-hover:-translate-x-3`}>water</span>
-      <span className="ml-1 scale-50 rounded-full bg-accent px-2.5 py-0.5 text-xs text-background opacity-0 transition-all delay-300 duration-300 ease-out group-hover:scale-100 group-hover:opacity-100 motion-reduce:transition-none">
-        steam
-      </span>
-    </div>
-  );
-}
+/* Fun: a fogged playground. The cursor wipes the fog away and finds the toys hiding in it. */
+const FUN_CHIPS = [
+  { t: "fog", x: "58%", y: "14%", r: "-6deg" },
+  { t: "craft", x: "74%", y: "32%", r: "5deg" },
+  { t: "fire", x: "46%", y: "46%", r: "-4deg" },
+  { t: "+", x: "60%", y: "50%", r: "0deg", plain: true },
+  { t: "water", x: "66%", y: "58%", r: "6deg" },
+  { t: "steam", x: "82%", y: "66%", r: "-5deg", accent: true },
+  { t: "map", x: "36%", y: "24%", r: "4deg" },
+  { t: "?", x: "88%", y: "18%", r: "-8deg", accent: true },
+];
 
-function FogPreview() {
+function FunPreview() {
   return (
     <>
       <div
         aria-hidden
-        className="pointer-events-none absolute inset-0 opacity-0 transition-opacity duration-300 group-hover:opacity-100 [background-image:radial-gradient(currentColor_1.5px,transparent_1.5px)] [background-size:16px_16px] text-background/40"
+        className="pointer-events-none absolute inset-0 hidden opacity-0 transition-opacity duration-300 group-hover:opacity-100 sm:block [background-image:radial-gradient(currentColor_1.5px,transparent_1.5px)] [background-size:18px_18px] text-background/25"
       />
+      <div aria-hidden className="pointer-events-none absolute inset-0 hidden opacity-0 transition-opacity duration-300 group-hover:opacity-100 sm:block">
+        {FUN_CHIPS.map((c) =>
+          c.plain ? (
+            <span key={c.t} className="absolute text-xl font-bold text-background/60" style={{ left: c.x, top: c.y }}>
+              {c.t}
+            </span>
+          ) : (
+            <span
+              key={c.t}
+              className={`absolute rounded-full px-3 py-1 text-sm font-semibold ${
+                c.accent ? "bg-accent text-background" : "border-2 border-background/70 text-background"
+              }`}
+              style={{ left: c.x, top: c.y, rotate: c.r }}
+            >
+              {c.t}
+            </span>
+          ),
+        )}
+      </div>
       {/* Fog layer: opaque cream with a hole that follows the pointer. */}
       <div
         aria-hidden
-        data-fog
-        className="pointer-events-none absolute inset-0 bg-foreground opacity-0 transition-opacity duration-300 group-hover:opacity-100 [mask-image:radial-gradient(circle_60px_at_var(--x,50%)_var(--y,50%),transparent_0,#000_100%)]"
+        className="pointer-events-none absolute inset-0 hidden bg-foreground opacity-0 transition-opacity duration-300 group-hover:opacity-100 sm:block [mask-image:radial-gradient(circle_110px_at_var(--x,70%)_var(--y,40%),transparent_0,transparent_70%,#000_100%)]"
       />
     </>
+  );
+}
+
+/* Serious: quiet, ruled lines draw in like a document. */
+function LinesPreview() {
+  return (
+    <div aria-hidden className="pointer-events-none absolute inset-x-5 top-14 hidden space-y-2 sm:block">
+      {[100, 82, 92, 60].map((w, i) => (
+        <span
+          key={i}
+          className="block h-px origin-left scale-x-0 bg-background/40 transition-transform duration-500 ease-out group-hover:scale-x-100 motion-reduce:transition-none"
+          style={{ width: `${w}%`, transitionDelay: `${i * 90}ms` }}
+        />
+      ))}
+    </div>
   );
 }
 
@@ -72,13 +99,13 @@ export function Door({
   featured,
 }: {
   room: Room;
-  preview?: "ruler" | "fog" | "craft";
+  preview?: "ruler" | "fun" | "lines";
   featured: boolean;
 }) {
   const ref = useRef<HTMLAnchorElement>(null);
 
   function onMove(e: React.PointerEvent) {
-    if (preview !== "fog" || e.pointerType !== "mouse" || !ref.current) return;
+    if (preview !== "fun" || e.pointerType !== "mouse" || !ref.current) return;
     const r = ref.current.getBoundingClientRect();
     ref.current.style.setProperty("--x", `${e.clientX - r.left}px`);
     ref.current.style.setProperty("--y", `${e.clientY - r.top}px`);
@@ -92,8 +119,8 @@ export function Door({
       className="group relative flex h-full min-h-48 flex-col justify-between overflow-hidden rounded-2xl border border-border bg-surface p-5 transition-all duration-200 hover:-translate-y-1 hover:border-foreground hover:bg-foreground hover:text-background focus-visible:-translate-y-1 focus-visible:bg-foreground focus-visible:text-background sm:p-6"
     >
       {preview === "ruler" && <RulerPreview />}
-      {preview === "craft" && <CraftPreview />}
-      {preview === "fog" && <FogPreview />}
+      {preview === "fun" && <FunPreview />}
+      {preview === "lines" && <LinesPreview />}
 
       <div className="relative flex justify-end">
         {room.status && (

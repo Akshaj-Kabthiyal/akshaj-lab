@@ -1,10 +1,10 @@
 import { Door } from "./Door";
 import { rooms } from "@/lib/routes";
 
-const previews: Record<string, "ruler" | "fog" | "craft"> = {
+const previews: Record<string, "ruler" | "fun" | "lines"> = {
   "/about": "ruler",
-  "/fog": "fog",
-  "/craft": "craft",
+  "/fun": "fun",
+  "/serious": "lines",
 };
 
 export function Hub() {
@@ -25,7 +25,7 @@ export function Hub() {
       {/* Hovering or focusing one door dims the others; touch users just tap. */}
       <ul className="grid gap-4 sm:grid-cols-3 sm:grid-rows-2 [&:has(a:hover)_li:not(:hover)]:opacity-50 [&:has(a:focus-visible)_li:not(:has(a:focus-visible))]:opacity-50">
         {rooms.map((r) => {
-          const featured = r.status === "Live";
+          const featured = !!r.large;
           return (
             <li
               key={r.href}

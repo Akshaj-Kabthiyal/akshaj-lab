@@ -1,8 +1,26 @@
-export type Room = { href: string; label: string; blurb: string; status?: "Live" | "Soon" };
+export type Room = {
+  href: string;
+  label: string;
+  blurb: string;
+  status?: "Live" | "Soon";
+  /** The biggest door on the hub. */
+  large?: boolean;
+};
 
-/** Single source of truth for top-level rooms; add a new project here. */
+/** Top-level doors: hub and nav. Add a new section here. */
 export const rooms: Room[] = [
   { href: "/about", label: "About", blurb: "Who I am and what I do.", status: "Live" },
+  { href: "/fun", label: "Fun", blurb: "Games, maps and toys I'm playing with.", status: "Live", large: true },
+  { href: "/serious", label: "Serious", blurb: "Work and the grown-up stuff.", status: "Soon" },
+];
+
+/** What lives inside the Fun section. Add a new toy here. */
+export const funRooms: Room[] = [
   { href: "/fog", label: "Fog", blurb: "A fog-of-war exploration experiment.", status: "Soon" },
   { href: "/craft", label: "Craft", blurb: "A recipe-discovery toy.", status: "Soon" },
 ];
+
+/** Sub-routes that belong to a top-level door, so the nav keeps it highlighted. */
+export const children: Record<string, string[]> = {
+  "/fun": funRooms.map((r) => r.href),
+};

@@ -2,14 +2,14 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { rooms } from "@/lib/routes";
+import { rooms, children } from "@/lib/routes";
 
 export function NavLinks() {
   const pathname = usePathname();
   return (
     <ul className="flex gap-5">
       {rooms.map((r) => {
-        const current = pathname === r.href;
+        const current = pathname === r.href || (children[r.href] ?? []).includes(pathname);
         return (
           <li key={r.href}>
             <Link
