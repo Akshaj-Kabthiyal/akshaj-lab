@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { Badge } from "./Badge";
-import { DateRuler } from "./DateRuler";
+import { Timeline } from "./Timeline";
 import { EmailActions } from "./RevealEmail";
 import { interests, profile, timeline } from "./data";
 
@@ -21,25 +21,9 @@ export function About() {
         <Badge />
       </header>
 
-      <section aria-labelledby="timeline" className="space-y-8">
+      <section aria-labelledby="timeline" className="space-y-6">
         <h2 id="timeline" className={h2}>Timeline</h2>
-        <DateRuler entries={timeline} />
-        <ol className="border-t border-border">
-          {timeline.map((e, i) => (
-            <li
-              key={`${e.title}-${e.range}`}
-              className={`grid gap-1 border-b border-border px-3 py-4 sm:grid-cols-[14rem_1fr] sm:gap-6 ${
-                i === 0 ? "bg-foreground text-background" : ""
-              }`}
-            >
-              <p className={`font-display text-xs font-semibold ${i === 0 ? "" : "text-muted"}`}>{e.range}</p>
-              <div>
-                <p className="font-display text-lg font-bold">{e.title}</p>
-                <p className={i === 0 ? "text-background/80" : "text-muted"}>{e.org}</p>
-              </div>
-            </li>
-          ))}
-        </ol>
+        <Timeline entries={timeline} />
       </section>
 
       <section aria-labelledby="experiments" className="space-y-6">

@@ -11,6 +11,11 @@ export type TimelineEntry = {
   /** null means present. */
   to: [number, number] | null;
   kind: "work" | "education";
+  /**
+   * Extra lines shown when the entry is selected. Only generic, public facts.
+   * No employer customers, internal data, metrics or product details.
+   */
+  details?: string[];
 };
 
 export type Interest = {
@@ -39,12 +44,12 @@ export const RULER_END: [number, number] = [2026, 12];
 
 // Newest first.
 export const timeline: TimelineEntry[] = [
-  { title: "Senior Data Scientist", org: "FinOpsly", range: "Nov 2025 – now", from: [2025, 11], to: null, kind: "work" },
+  { title: "Senior Data Scientist", org: "FinOpsly", range: "Nov 2025 – now", from: [2025, 11], to: null, kind: "work", details: ["Leads a small team.", "Anomaly detection, forecasting and LLM-based systems."] },
   { title: "Data Scientist", org: "FinOpsly", range: "Feb – Nov 2025", from: [2025, 2], to: [2025, 11], kind: "work" },
   { title: "Data Science Intern", org: "FinOpsly", range: "Jun – Dec 2024", from: [2024, 6], to: [2024, 12], kind: "work" },
-  { title: "MS Business Analytics", org: "Clark University, USA", range: "Aug 2023 – Dec 2024", from: [2023, 8], to: [2024, 12], kind: "education" },
+  { title: "MS Business Analytics", org: "Clark University, USA", range: "Aug 2023 – Dec 2024", from: [2023, 8], to: [2024, 12], kind: "education", details: ["Graduate Teaching Assistant, Aug – Dec 2024.", "Presented research at the NEDSI 2024 and DSI 2024 conferences.", "Finalist, Clark University Analytics Competition."] },
   { title: "Business Analyst", org: "Evolve Consultants", range: "Jun 2022 – Jul 2023", from: [2022, 6], to: [2023, 7], kind: "work" },
-  { title: "B.Tech Computer Science", org: "Delhi Technological University", range: "2018 – 2022", from: [2018, 8], to: [2022, 6], kind: "education" },
+  { title: "B.Tech Computer Science", org: "Delhi Technological University", range: "2018 – 2022", from: [2018, 8], to: [2022, 6], kind: "education", details: ["Published research: Stock Prediction using Gaussian Process Regression, IEEE (2022)."] },
 ];
 
 export const interests: Interest[] = [
