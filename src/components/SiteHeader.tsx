@@ -1,5 +1,7 @@
 import Link from "next/link";
-import { NavLinks } from "./NavLinks";
+import { Suspense } from "react";
+import { NavLinks, NavLinksStatic } from "./NavLinks";
+import { FlashbangToggle } from "./FlashbangToggle";
 
 export function SiteHeader() {
   return (
@@ -8,9 +10,14 @@ export function SiteHeader() {
         <Link href="/" className="py-2 font-text text-base font-bold tracking-tight">
           akshaj-lab
         </Link>
-        <nav aria-label="Main">
-          <NavLinks />
-        </nav>
+        <div className="flex items-center gap-5">
+          <nav aria-label="Main">
+            <Suspense fallback={<NavLinksStatic />}>
+              <NavLinks />
+            </Suspense>
+          </nav>
+          <FlashbangToggle />
+        </div>
       </div>
     </header>
   );

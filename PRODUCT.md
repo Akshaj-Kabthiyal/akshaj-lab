@@ -14,7 +14,7 @@ Secondary (not confirmed as a goal): curious visitors who arrive via a shared li
 
 ## Product Purpose
 
-akshaj-lab is Akshaj's personal site and playground, based in Bengaluru, India. One site, many rooms: a hub links to About, Fog and Craft, and new projects are added over time as their own route and folder.
+akshaj-lab is Akshaj's personal site and playground, based in Bengaluru, India. One site, many rooms: a hub links to About, Fog and Simmer, and new projects are added over time as their own route and folder.
 
 Success in the first months:
 - A clear first impression: a visitor understands who Akshaj is within seconds.
@@ -34,10 +34,10 @@ A lab of working ideas. Each experiment is a real interactive thing a visitor ca
 ## Capabilities and Constraints
 
 Rooms:
-- `/` hub with three doors: About, Fun (holds Fog and Craft, and more toys later) and Work (work projects, empty for now). `/fog` and `/craft` keep their own routes and are listed on `/fun`.
+- `/` hub with three doors: About, Fun (holds Fog and Simmer, and more toys later) and Work (work projects, empty for now). `/fog` and `/simmer` keep their own routes and are listed on `/fun`.
 - `/about`: bio, timeline linked to a date ruler, contact. Work-related material is kept separate from this site, which is the fun side.
 - `/fog`: planned real-world exploration map for Bengaluru that starts covered in fog and unlocks as Akshaj visits places. Personal first: visitors watch Akshaj's journey. Static placeholder today.
-- `/craft`: planned recipe-combination toy (drag ingredients into a pot). Static placeholder today. Hybrid recipes: a recipe database first, an AI fallback for unusual combos, every result cached. Neal.fun (Infinite Craft) is an acknowledged inspiration; credit it, never copy its assets or code.
+- `/simmer`: live recipe-combination toy (drag or tap foods into a pot). Hybrid recipes: a recipe database first, an AI fallback for unusual combos, every result cached. The on-page credit names the cooking pot in Breath of the Wild as its inspiration; neal.fun (Infinite Craft) is a general influence. Never copy anyone's assets or code.
 - Other experiments named but not yet routed: neighbourhood ratings, city radius, moving economics.
 
 Stack: Next.js (App Router), TypeScript, Tailwind. Planned: MapLibre for the map, Supabase for data, Anthropic API from server routes only. Ask before adding services or dependencies.
@@ -55,7 +55,7 @@ Privacy and content rules:
 
 - Name: akshaj-lab. Tagline in use: "One site, many rooms."
 - Plain, light-on-"I/my" voice for About copy.
-- Neal.fun credited as inspiration on `/craft`.
+- `/simmer` credits the Breath of the Wild cooking pot as its inspiration (no assets or code taken).
 
 ## Evidence on Hand
 

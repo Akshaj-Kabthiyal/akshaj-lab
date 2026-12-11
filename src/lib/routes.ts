@@ -5,6 +5,8 @@ export type Room = {
   status?: "Live" | "Building" | "Soon";
   /** The biggest door on the hub. */
   large?: boolean;
+  /** Optional illustrated card background on the Fun page. */
+  art?: "simmer";
 };
 
 /** Top-level doors: hub and nav. Add a new section here. */
@@ -17,7 +19,7 @@ export const rooms: Room[] = [
 /** What lives inside the Fun section. Add a new toy here. */
 export const funRooms: Room[] = [
   { href: "/fog", label: "Fog", blurb: "A fog-of-war exploration experiment.", status: "Soon" },
-  { href: "/craft", label: "Craft", blurb: "A recipe-discovery toy.", status: "Soon" },
+  { href: "/simmer", label: "Simmer", blurb: "A recipe-discovery toy.", status: "Live", art: "simmer" },
 ];
 
 /** Sub-routes that belong to a top-level door, so the nav keeps it highlighted. */

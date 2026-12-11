@@ -1,0 +1,1452 @@
+/*
+ * Simmer: a cozy cottage kitchen. Dark timber walls, a stone hearth, a pot on
+ * the fire, wooden pantry shelves, a recipe card for each dish.
+ * Base styles are always the finished state; animations only play "from"
+ * somewhere, so prefers-reduced-motion (which switches animations off
+ * globally) still shows a complete scene.
+ */
+
+.simmer {
+  --stone: #1f1510;
+  --stone-deep: #150e0a;
+  --flour: #f3e6c8;
+  --flour-dim: #c4b296;
+  --turmeric: #e9b949;
+  --kumkum: #cc6a4c;
+  --kumkum-text: #f0a58c;
+  --ember: #f08a3c;
+  --plank: #6b4a33;
+  --plank-top: #8a6244;
+  --rule: rgba(243, 230, 200, 0.2);
+
+  position: relative;
+  /* Break out of the site's centred column so the cottage is full-bleed. */
+  margin-inline: calc(50% - 50vw);
+  margin-block: -2.5rem;
+  padding: 2.5rem max(1.25rem, calc(50vw - 30rem)) 7rem;
+  color: var(--flour);
+  background-color: var(--stone);
+  background-image:
+    radial-gradient(ellipse 55% 55% at 22% 28%, rgba(240, 138, 60, 0.22), transparent 72%),
+    repeating-linear-gradient(90deg, transparent 0 117px, rgba(0, 0, 0, 0.32) 117px 119px, transparent 119px 120px),
+    repeating-linear-gradient(90deg, rgba(255, 220, 170, 0.025) 0 40px, transparent 40px 120px);
+}
+
+@media (min-width: 1024px) {
+  .simmer {
+    padding-bottom: 5rem;
+  }
+}
+
+.simmer ::selection {
+  background: var(--turmeric);
+  color: var(--stone);
+}
+
+.simmer :focus-visible {
+  outline-color: var(--flour);
+}
+
+.simmer a {
+  color: var(--flour);
+  text-decoration: underline;
+  text-decoration-color: var(--turmeric);
+  text-decoration-thickness: 2px;
+  text-underline-offset: 0.22em;
+}
+
+.simmer h2 {
+  font-family: var(--font-serif);
+  font-size: 1.75rem;
+  font-weight: 400;
+  line-height: 1.1;
+  color: var(--flour);
+}
+
+/* ---------- layout ---------- */
+
+.simmer-grid {
+  display: grid;
+  gap: 1.5rem;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-areas: "title" "intro" "pot" "pantry" "journal" "credit";
+}
+.simmer-grid > .simmer-title {
+  margin-bottom: -0.5rem;
+}
+
+@media (min-width: 1024px) {
+  .simmer-grid {
+    grid-template-columns: 31rem minmax(0, 1fr);
+    column-gap: 3.5rem;
+    row-gap: 1.75rem;
+    /* Title and intro run across the top; the pot sits beside the pantry; the recipe book and credit
+       take the full width along the bottom. */
+    grid-template-areas:
+      "title title"
+      "intro intro"
+      "pot pantry"
+      "journal journal"
+      "credit credit";
+    grid-template-rows: auto auto auto auto auto;
+  }
+  .simmer-grid > .simmer-title {
+    margin-bottom: -1rem;
+  }
+  .simmer-potcol {
+    position: sticky;
+    top: 1.5rem;
+    align-self: start;
+  }
+}
+
+.simmer-title {
+  grid-area: title;
+  position: relative;
+}
+.simmer-title h1 {
+  font-family: var(--font-serif);
+  font-size: clamp(2.25rem, 5.5vw, 3.25rem);
+  font-weight: 400;
+  line-height: 1;
+  text-wrap: balance;
+  color: var(--flour);
+}
+.simmer-tagline {
+  max-width: 34rem;
+  margin-top: 0.5rem;
+  color: var(--flour-dim);
+  font-size: 1.0625rem;
+}
+.simmer-intro {
+  grid-area: intro;
+}
+.simmer-intro p {
+  max-width: 46rem;
+  color: var(--flour-dim);
+}
+/* With food in the pot the intro collapses to its first line; the rest stays in the DOM, just clipped. */
+.simmer-intro[data-compact] p {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 1;
+  overflow: hidden;
+}
+.simmer-intro-more {
+  display: none;
+  margin-top: 0.25rem;
+  min-height: 2.75rem;
+  padding: 0.25rem 0;
+  font-size: 0.8rem;
+  color: var(--flour-dim);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.simmer-intro-more:hover {
+  color: var(--flour);
+}
+/* Desktop: "More" only matters once the intro has been shortened by a filled pot. */
+.simmer-intro[data-pot] .simmer-intro-more {
+  display: inline-block;
+}
+@media (max-width: 1023px) {
+  /* Phone: the intro leads, two lines, opened by "More". */
+  .simmer-intro p {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    overflow: hidden;
+  }
+  .simmer-intro[data-open] p {
+    display: block;
+    overflow: visible;
+  }
+  .simmer-intro-more {
+    display: inline-block;
+  }
+}
+.simmer-creditarea {
+  grid-area: credit;
+  align-self: end;
+}
+.simmer-credit {
+  max-width: 34rem;
+  padding-top: 1rem;
+  border-top: 2px solid var(--plank);
+  color: var(--flour-dim);
+  font-size: 0.875rem;
+}
+
+/* ---------- pot ---------- */
+
+.simmer-potcol {
+  grid-area: pot;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.simmer-pot {
+  position: relative;
+  width: min(100%, 31rem);
+  aspect-ratio: 460 / 350;
+}
+@media (max-width: 1023px) {
+  /* Full-bleed on a phone: the room fills the screen edge to edge. */
+  .simmer-pot {
+    width: min(100vw, 32rem);
+    margin-inline: -1.25rem;
+    margin-top: -0.5rem;
+  }
+}
+.simmer-pot svg {
+  display: block;
+  /* the room melts into the wall instead of ending in hard edges */
+  -webkit-mask-image: linear-gradient(90deg, transparent, #000 10%, #000 90%, transparent);
+  mask-image: linear-gradient(90deg, transparent, #000 10%, #000 90%, transparent);
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+.simmer-pot-hint {
+  min-height: 2.5rem;
+  display: grid;
+  place-items: center;
+  text-align: center;
+  color: var(--flour-dim);
+  font-size: 0.9375rem;
+}
+
+.simmer-cookbar {
+  display: flex;
+  gap: 0.75rem;
+  width: min(100%, 26rem);
+}
+/* Pointer-aware copy: touch is tap-only, so it never promises a drag. */
+.simmer-coarse {
+  display: none;
+}
+@media (pointer: coarse) and (hover: none) {
+  .simmer-fine {
+    display: none;
+  }
+  .simmer-coarse {
+    display: inline;
+  }
+}
+
+.simmer-strip {
+  display: none;
+}
+@media (max-width: 1023px) {
+  .simmer {
+    padding-bottom: 10rem;
+  }
+  /* Cook is always one thumb away on a phone. */
+  .simmer-cookbar {
+    flex-wrap: wrap;
+    position: fixed;
+    z-index: 20;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    width: auto;
+    padding: 0.75rem 1.25rem calc(0.75rem + env(safe-area-inset-bottom));
+    background: var(--stone-deep);
+    border-top: 2px solid var(--plank);
+  }
+}
+
+@media (max-width: 1023px) {
+  .simmer-strip {
+    display: flex;
+    flex: 0 0 100%;
+    justify-content: center;
+    gap: 0.5rem;
+  }
+  .simmer-strip-item {
+    position: relative;
+    display: grid;
+    place-items: center;
+    width: 2.5rem;
+    height: 2.5rem;
+    border-radius: 50%;
+    border: 1.5px solid var(--pig);
+    background: color-mix(in oklab, var(--pig) 24%, var(--stone-deep));
+  }
+  .simmer-strip-item b {
+    position: absolute;
+    right: -0.35rem;
+    bottom: -0.3rem;
+    padding: 0 0.3rem;
+    border-radius: 999px;
+    background: var(--ember);
+    color: #1f1510;
+    font-size: 0.6875rem;
+    line-height: 1.4;
+  }
+}
+
+.simmer-cook {
+  flex: 1;
+  min-height: 3.25rem;
+  padding: 0 1.5rem;
+  border-radius: 999px;
+  border: 2px solid var(--ember);
+  background: var(--ember);
+  color: #1f1510;
+  font-size: 1.0625rem;
+  font-weight: 700;
+  transition: transform 0.18s cubic-bezier(0.16, 1, 0.3, 1);
+}
+.simmer-cook:hover:not(:disabled) {
+  transform: translateY(-2px);
+}
+.simmer-cook:active:not(:disabled) {
+  transform: translateY(1px);
+}
+.simmer-cook:disabled {
+  opacity: 0.6;
+  cursor: progress;
+}
+
+.simmer-sweep {
+  min-height: 3.25rem;
+  padding: 0 1.25rem;
+  border-radius: 999px;
+  border: 2px dotted rgba(243, 230, 200, 0.5);
+  color: var(--flour);
+  transition: border-color 0.15s;
+}
+.simmer-sweep:hover:not(:disabled) {
+  border-color: var(--flour);
+}
+.simmer-sweep:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.simmer-sound {
+  position: absolute;
+  top: 0;
+  right: 0;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  color: var(--flour-dim);
+}
+.simmer-sound-btn {
+  display: grid;
+  place-items: center;
+  width: 2.5rem;
+  height: 2.5rem;
+  border-radius: 50%;
+  color: inherit;
+  transition: color 0.15s;
+}
+.simmer-sound-btn:hover,
+.simmer-sound:focus-within .simmer-sound-btn {
+  color: var(--flour);
+}
+/* Rising bars, like a signal meter; the range input is laid transparently over them. */
+.simmer-meter {
+  position: relative;
+  display: flex;
+  align-items: flex-end;
+  gap: 4px;
+  width: 0;
+  height: 1.6rem;
+  margin-left: 0;
+  overflow: hidden;
+  opacity: 0;
+  visibility: hidden;
+  border-radius: 0.4rem;
+  transition:
+    width 0.3s cubic-bezier(0.22, 1, 0.36, 1),
+    margin-left 0.3s cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 0.2s,
+    visibility 0s 0.3s;
+}
+.simmer-meter[data-open] {
+  width: 8.5rem;
+  margin-left: 0.6rem;
+  overflow: visible;
+  opacity: 1;
+  visibility: visible;
+  transition:
+    width 0.3s cubic-bezier(0.22, 1, 0.36, 1),
+    margin-left 0.3s cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 0.2s 0.1s,
+    visibility 0s;
+}
+@media (prefers-reduced-motion: reduce) {
+  .simmer-meter,
+  .simmer-meter[data-open] {
+    transition: none;
+  }
+}
+.simmer-meter i {
+  flex: 1;
+  border-radius: 2px;
+  background: rgba(243, 230, 200, 0.18);
+  transition:
+    background-color 0.15s,
+    transform 0.15s;
+}
+.simmer-meter i[data-on] {
+  background: var(--turmeric, #e3b33f);
+}
+.simmer-meter:hover i[data-on] {
+  transform: scaleY(1.06);
+}
+.simmer-meter input {
+  position: absolute;
+  inset: -0.4rem -0.2rem;
+  width: calc(100% + 0.4rem);
+  height: calc(100% + 0.8rem);
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+.simmer-meter:has(input:focus-visible) {
+  outline: 2px solid var(--flour);
+  outline-offset: 4px;
+}
+
+.simmer-incpot {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.5rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.simmer-incpot[hidden] {
+  display: none;
+}
+.simmer-incpot button {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 2.75rem;
+  padding: 0.2rem 0.9rem;
+  border-radius: 999px;
+  border: 1.5px solid var(--pig);
+  font-size: 0.9375rem;
+}
+.simmer-incpot button:hover {
+  background: color-mix(in oklab, var(--pig) 22%, transparent);
+}
+.simmer-incpot b {
+  color: var(--turmeric);
+  font-weight: 700;
+}
+.simmer-qty {
+  position: absolute;
+  right: -0.45rem;
+  bottom: -0.35rem;
+  min-width: 1.5rem;
+  padding: 0 0.3rem;
+  border-radius: 999px;
+  background: var(--ember);
+  color: #1f1510;
+  font-size: 0.75rem;
+  font-weight: 700;
+  line-height: 1.4;
+  text-align: center;
+}
+.simmer-dot {
+  width: 0.6rem;
+  height: 0.6rem;
+  border-radius: 50%;
+  background: var(--pig);
+}
+.simmer-undo {
+  margin-left: 0.5rem;
+  min-height: 2.75rem;
+  padding: 0 0.5rem;
+  color: var(--flour);
+  text-decoration: underline;
+  text-decoration-color: var(--turmeric);
+  text-underline-offset: 3px;
+}
+.simmer-note {
+  min-height: 1.25rem;
+  max-width: 24rem;
+  text-align: center;
+  color: var(--kumkum-text);
+  font-size: 0.9375rem;
+}
+
+/* ---------- pantry ---------- */
+
+.simmer-pantry {
+  grid-area: pantry;
+  /* firelight reaching across from the hearth on the left */
+  background: radial-gradient(ellipse 70% 80% at -8% 55%, rgba(240, 138, 60, 0.16), transparent 70%);
+}
+.simmer-mound {
+  box-shadow: inset 5px 0 8px -5px rgba(255, 170, 90, 0.35);
+}
+.simmer-hint {
+  margin-top: 0.25rem;
+  color: var(--flour-dim);
+  font-size: 0.9375rem;
+}
+.simmer-pinches {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0;
+  margin: 1.25rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+@media (min-width: 640px) {
+  .simmer-pinches {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+  }
+}
+/* Each cell carries a slice of plank; side by side they read as one shelf. The jar stands on it, the name is printed on its face. */
+.simmer-pinches li {
+  position: relative;
+  padding: 0.9rem 0.15rem 0;
+}
+.simmer-pinches li::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 1.85rem;
+  background: linear-gradient(var(--plank-top) 0 0.3rem, var(--plank) 0.3rem);
+  border-bottom: 3px solid #3d2a1c;
+  box-shadow: 0 8px 10px -2px rgba(0, 0, 0, 0.45);
+}
+.simmer-pinches {
+  row-gap: 0.5rem;
+}
+.simmer-pinch {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0;
+  width: 100%;
+  padding: 0;
+  color: var(--flour);
+  cursor: grab;
+  touch-action: manipulation;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.simmer-pinch:active {
+  cursor: grabbing;
+}
+.simmer-pinch:disabled {
+  cursor: progress;
+  opacity: 0.5;
+}
+/* A glass jar with a cork lid, tinted by the food's colour. */
+.simmer-mound {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 3.6rem;
+  height: 3.9rem;
+  margin-top: 0.55rem;
+  border-radius: 0.8rem 0.8rem 0.6rem 0.6rem;
+  border: 2px solid color-mix(in oklab, var(--pig) 55%, #fff 10%);
+  background: linear-gradient(160deg, color-mix(in oklab, var(--pig) 30%, #2a1d15), color-mix(in oklab, var(--pig) 14%, #2a1d15));
+  transition:
+    transform 0.2s cubic-bezier(0.16, 1, 0.3, 1),
+    background-color 0.2s;
+}
+.simmer-mound::before {
+  content: "";
+  position: absolute;
+  top: -0.55rem;
+  left: 18%;
+  right: 18%;
+  height: 0.5rem;
+  border-radius: 0.2rem 0.2rem 0 0;
+  background: #a37a52;
+  border: 2px solid #6b4a33;
+  border-bottom: 0;
+}
+.simmer-pinch:hover:not(:disabled) .simmer-mound {
+  transform: translateY(-3px);
+}
+/* In the pot: stays fully lit (it can still be added to), marked by an ember ring and the x-n badge. */
+.simmer-pinch[data-in-pot] .simmer-mound {
+  border-color: var(--ember);
+  background: color-mix(in oklab, var(--pig) 40%, #2a1d15);
+  box-shadow: 0 0 0 2px var(--ember);
+}
+.simmer-food {
+  width: 2.5rem;
+  height: 2.5rem;
+  filter: drop-shadow(0 2px 1px rgba(0, 0, 0, 0.35));
+}
+.simmer-pinch-name {
+  display: grid;
+  place-items: end center;
+  height: 1.85rem;
+  padding-bottom: 0.2rem;
+  font-size: 0.875rem;
+  line-height: 1.2;
+  text-align: center;
+  text-shadow: 0 1px 0 rgba(0, 0, 0, 0.45);
+}
+
+/* Position and transform come from motion (the ghost follows the pointer, the flyer is lobbed to the pot). */
+.simmer-ghost,
+.simmer-flyer {
+  position: fixed;
+  z-index: 60;
+  translate: -50% -50%;
+  line-height: 0;
+  pointer-events: none;
+  filter: drop-shadow(0 8px 6px rgba(0, 0, 0, 0.5));
+}
+.simmer-ghost {
+  top: 0;
+  left: 0;
+}
+
+/* ---------- hearth svg ---------- */
+
+.hearth .h-wall {
+  fill: #5a4638;
+}
+.hearth .h-stones {
+  fill: none;
+  stroke: #7a6350;
+  stroke-width: 28;
+  stroke-dasharray: 17 3;
+}
+.hearth .h-inside {
+  fill: #1b120d;
+}
+.hearth .h-glow {
+  opacity: 0.85;
+  animation: h-glow 2.4s ease-in-out infinite alternate;
+}
+.hearth .h-log {
+  fill: #4b3123;
+  stroke: #2c1c13;
+  stroke-width: 1.5;
+}
+.hearth .h-flame {
+  transform-box: fill-box;
+  transform-origin: 50% 100%;
+  animation: h-flicker 1.1s ease-in-out infinite alternate;
+}
+.hearth .h-flame-back {
+  fill: #c8402a;
+}
+.hearth .h-flame-mid {
+  fill: #f08a3c;
+  animation-duration: 0.85s;
+}
+.hearth .h-flame-core {
+  fill: #ffe39a;
+  animation-duration: 0.65s;
+}
+.hearth .h-flame-front {
+  fill: #f08a3c;
+  opacity: 0.92;
+  animation-duration: 0.8s;
+}
+.hearth.is-cooking .h-flame {
+  animation-duration: 0.42s;
+}
+.hearth .h-ember {
+  fill: #ffcf7a;
+  animation: h-ember 2.4s ease-out infinite;
+}
+
+/* the room around the hearth */
+.hearth .r-floor rect {
+  fill: #3a281c;
+}
+.hearth .r-floor path {
+  fill: none;
+  stroke: #2a1c13;
+  stroke-width: 2;
+}
+.hearth .r-slab {
+  fill: #5d4a3c;
+  stroke: #7a6350;
+  stroke-width: 3;
+  stroke-linejoin: round;
+}
+.hearth .r-reflect {
+  fill: #ff9a3c;
+  opacity: 0.14;
+  animation: h-glow 2.4s ease-in-out infinite alternate;
+}
+.hearth .r-roomglow {
+  animation: h-roomglow 2.4s ease-in-out infinite alternate;
+}
+.hearth .r-frame {
+  fill: #5a3d2a;
+  stroke: #3d2a1c;
+  stroke-width: 2;
+}
+.hearth .r-mullion {
+  fill: none;
+  stroke: #5a3d2a;
+  stroke-width: 4;
+}
+.hearth .r-hill {
+  fill: #1c2240;
+}
+.hearth .r-star {
+  fill: var(--flour);
+  animation: h-twinkle-star 3.2s ease-in-out infinite;
+}
+.hearth .r-sill {
+  fill: #7a5538;
+  stroke: #3d2a1c;
+  stroke-width: 1.5;
+}
+.hearth .r-beam {
+  fill: #2f2018;
+}
+.hearth .r-beam-grain {
+  fill: none;
+  stroke: #46301f;
+  stroke-width: 1.2;
+}
+.hearth .r-string {
+  fill: none;
+  stroke: #8a6a45;
+  stroke-width: 1.4;
+}
+.hearth .r-tie {
+  fill: #a37a52;
+}
+.hearth .r-herb {
+  transform-box: fill-box;
+  transform-origin: 50% 0;
+  animation: h-herb 4.5s ease-in-out infinite alternate;
+}
+.hearth .h-chain {
+  fill: none;
+  stroke: #2b2019;
+  stroke-width: 3;
+  stroke-dasharray: 5 3;
+}
+.hearth .h-hook,
+.hearth .h-ear {
+  fill: #2b2019;
+}
+.hearth .h-pot {
+  transform-box: view-box;
+  transform-origin: 160px 52px;
+}
+.hearth.is-cooking .h-pot {
+  animation: h-sway 0.6s ease-in-out infinite alternate;
+}
+.hearth .h-rim-back {
+  fill: #2b2019;
+  stroke: #54463c;
+  stroke-width: 2;
+  transition: stroke 0.2s;
+}
+.simmer-pot[data-over="true"] .h-rim-back {
+  stroke: var(--ember);
+  stroke-width: 4;
+}
+.hearth .h-broth {
+  transition: fill 0.5s;
+}
+.hearth .h-sheen {
+  fill: #fff;
+  opacity: 0.1;
+}
+.hearth .h-lip {
+  fill: none;
+  stroke: #2b2019;
+  stroke-width: 7;
+  stroke-linecap: round;
+}
+.hearth .h-highlight {
+  fill: none;
+  stroke: #fff;
+  stroke-width: 3;
+  stroke-linecap: round;
+  opacity: 0.14;
+}
+/* ambient bob only: landing, swirl and sinking out are motion's job (Hearth.tsx) */
+.hearth .h-food {
+  animation: h-bob 2.6s ease-in-out infinite alternate;
+}
+.hearth .h-bubble {
+  fill: none;
+  stroke: var(--flour);
+  stroke-width: 1.6;
+  opacity: 0;
+  animation: h-bubble 1.1s ease-out infinite;
+}
+.hearth .h-steam path {
+  fill: none;
+  stroke: var(--flour);
+  stroke-width: 5;
+  stroke-linecap: round;
+  opacity: 0;
+  animation: h-steam 1.8s ease-out infinite;
+}
+
+.hearth .h-puff circle {
+  fill: var(--flour);
+  opacity: 0;
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: h-puff 1.1s ease-out both;
+}
+.hearth .h-ripple {
+  fill: none;
+  stroke: var(--flour);
+  stroke-width: 2;
+}
+.hearth .h-plate-shadow {
+  fill: #000;
+  opacity: 0.4;
+}
+.hearth .h-plate-rim {
+  fill: #e6d9bb;
+}
+.hearth .h-plate-face {
+  fill: #f7f0df;
+}
+.hearth .h-dish {
+  font-size: 34px;
+  text-anchor: middle;
+}
+.hearth .h-spark {
+  fill: var(--turmeric);
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: h-twinkle 1.6s ease-in-out infinite;
+}
+
+.plate-thumb {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.plate-thumb .pt-rim {
+  fill: #e6d9bb;
+  stroke: #00000040;
+  stroke-width: 1;
+}
+.plate-thumb .pt-face {
+  fill: #f7f0df;
+}
+.plate-thumb .pt-emoji {
+  font-size: 30px;
+  text-anchor: middle;
+  dominant-baseline: central;
+}
+
+@keyframes h-roomglow {
+  to {
+    opacity: 0.7;
+  }
+}
+@keyframes h-ember {
+  0% {
+    opacity: 0;
+    transform: translate(0, 0);
+  }
+  15% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translate(6px, -64px);
+  }
+}
+@keyframes h-twinkle-star {
+  50% {
+    opacity: 0.35;
+  }
+}
+@keyframes h-herb {
+  to {
+    transform: rotate(1.6deg);
+  }
+}
+@keyframes h-glow {
+  to {
+    opacity: 0.55;
+  }
+}
+@keyframes h-flicker {
+  from {
+    transform: scale(1, 0.9) skewX(-2deg);
+  }
+  to {
+    transform: scale(0.94, 1.08) skewX(2deg);
+  }
+}
+@keyframes h-sway {
+  from {
+    transform: rotate(-0.7deg);
+  }
+  to {
+    transform: rotate(0.7deg);
+  }
+}
+@keyframes h-bob {
+  to {
+    transform: translateY(-3px);
+  }
+}
+@keyframes h-bubble {
+  0% {
+    opacity: 0.9;
+    transform: translateY(4px) scale(0.5);
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-12px) scale(1.5);
+  }
+}
+@keyframes h-steam {
+  0% {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  30% {
+    opacity: 0.45;
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-14px);
+  }
+}
+@keyframes h-puff {
+  0% {
+    opacity: 0.85;
+    transform: scale(0.4);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.8) translateY(-14px);
+  }
+}
+@keyframes h-twinkle {
+  0%,
+  100% {
+    opacity: 0;
+    transform: scale(0.3) rotate(0deg);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1) rotate(25deg);
+  }
+}
+
+/* ---------- dish ---------- */
+
+/* the recipe pops up over the cottage */
+.simmer-modal {
+  width: min(42rem, 100vw - 1rem);
+  max-width: none;
+  max-height: 100dvh;
+  margin: auto;
+  padding: 1.5rem 0.5rem 2rem;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-color: #8a6244 transparent;
+}
+.simmer-modal::backdrop {
+  background: rgba(12, 7, 4, 0.74);
+  backdrop-filter: blur(3px);
+  animation: modal-fade 0.3s ease-out;
+}
+.simmer-modal .simmer-plate {
+  max-width: none;
+}
+@keyframes modal-fade {
+  from {
+    opacity: 0;
+  }
+}
+.simmer-plate {
+  --ink: #3a281b;
+  --ink-dim: #5a4838;
+  --card-rule: rgba(58, 40, 27, 0.25);
+  position: relative;
+  max-width: 42rem;
+  padding: 1.6rem 1.5rem 1.75rem;
+  color: var(--ink);
+  /* old paper: ruled lines, fold creases, stains and foxing on a yellowed sheet */
+  background:
+    radial-gradient(circle 2px at 71% 11%, rgba(110, 64, 28, 0.35), transparent),
+    radial-gradient(circle 3px at 18% 83%, rgba(110, 64, 28, 0.28), transparent),
+    radial-gradient(circle 2px at 90% 47%, rgba(110, 64, 28, 0.3), transparent),
+    radial-gradient(ellipse 22% 9% at 14% 24%, rgba(150, 100, 40, 0.18), transparent 72%),
+    radial-gradient(ellipse 26% 11% at 84% 66%, rgba(140, 90, 40, 0.16), transparent 72%),
+    radial-gradient(ellipse 18% 8% at 40% 92%, rgba(140, 90, 40, 0.14), transparent 72%),
+    linear-gradient(90deg, transparent 49.5%, rgba(90, 60, 30, 0.1) 50%, rgba(255, 255, 255, 0.2) 50.5%, transparent 51%),
+    linear-gradient(0deg, transparent 33%, rgba(90, 60, 30, 0.08) 33.3%, rgba(255, 255, 255, 0.16) 33.7%, transparent 34%),
+    repeating-linear-gradient(transparent 0 1.75rem, rgba(120, 90, 60, 0.08) 1.75rem 1.8rem),
+    linear-gradient(170deg, #f0dfb4, #e5d09e);
+  border-radius: 0.35rem 0.2rem 0.4rem 0.25rem;
+  box-shadow:
+    inset 0 0 3.5rem rgba(120, 80, 30, 0.38),
+    inset 0 0 0 1px rgba(90, 60, 30, 0.3),
+    0 14px 28px -8px rgba(0, 0, 0, 0.6);
+}
+.simmer-plate::after {
+  /* the printed border of an old recipe card */
+  content: "";
+  position: absolute;
+  inset: 0.5rem;
+  border: 3px double rgba(90, 60, 30, 0.32);
+  border-radius: 0.15rem;
+  pointer-events: none;
+}
+.simmer-plate::before {
+  /* a nail holding the card to the wall */
+  content: "";
+  position: absolute;
+  top: 0.55rem;
+  left: 50%;
+  width: 0.6rem;
+  height: 0.6rem;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, #d9d0bd, #6b5b48);
+  box-shadow: 0 2px 2px rgba(0, 0, 0, 0.35);
+}
+.simmer-plate .simmer-dish-name,
+.simmer-plate .simmer-flavor {
+  color: var(--ink);
+}
+.simmer-plate-head {
+  margin-top: 0.6rem;
+}
+.simmer-plate-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1.25rem;
+}
+.simmer-dish-name {
+  font-family: var(--font-serif);
+  font-size: clamp(2rem, 5vw, 2.9rem);
+  font-weight: 400;
+  line-height: 1.05;
+}
+.simmer-meta {
+  margin-top: 0.4rem;
+  color: var(--ink-dim);
+}
+.simmer-seal {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 4.5rem;
+  height: 4.5rem;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, color-mix(in oklab, var(--seal) 70%, #fff), var(--seal) 60%);
+  box-shadow: 0 3px 6px rgba(0, 0, 0, 0.35), inset 0 0 0 3px rgba(0, 0, 0, 0.12);
+  color: #2a1a10;
+  font-family: var(--font-display);
+  font-size: 2rem;
+  font-weight: 800;
+  animation: seal-stamp 0.5s 0.55s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+.simmer-seal[data-g="A"] {
+  --seal: #7fc16c;
+}
+.simmer-seal[data-g="B"] {
+  --seal: #c3d45f;
+}
+.simmer-seal[data-g="C"] {
+  --seal: #e6a01b;
+}
+.simmer-seal[data-g="D"] {
+  --seal: #e57d2f;
+}
+.simmer-seal[data-g="E"] {
+  --seal: #d9533f;
+}
+.simmer-seal[data-first] {
+  outline: 3px solid #b8851c;
+  outline-offset: 4px;
+}
+.simmer-badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1rem;
+  margin-top: 1rem;
+  color: #7a5208;
+  font-weight: 700;
+}
+.simmer-flavor {
+  max-width: 38rem;
+  margin-top: 1rem;
+  font-size: 1.125rem;
+}
+.simmer-effects {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(14rem, 1fr));
+  gap: 0.9rem 2rem;
+  margin: 1.5rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+.simmer-effects li {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  column-gap: 0.75rem;
+  align-items: center;
+}
+.simmer-pips {
+  display: inline-flex;
+  gap: 0.25rem;
+}
+.simmer-pip {
+  width: 0.65rem;
+  height: 0.65rem;
+  border-radius: 50%;
+  border: 1.5px solid color-mix(in oklab, var(--pig) 80%, #000);
+}
+.simmer-pip[data-on] {
+  background: var(--pig);
+}
+.simmer-effect-blurb {
+  grid-column: 2;
+  color: var(--ink-dim);
+  font-size: 0.875rem;
+}
+.simmer-steps {
+  max-width: 38rem;
+  margin: 1.5rem 0 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: step;
+}
+.simmer-steps li {
+  display: grid;
+  grid-template-columns: 2rem 1fr;
+  padding: 0.65rem 0;
+  border-top: 1px dashed var(--card-rule);
+  counter-increment: step;
+}
+.simmer-steps li::before {
+  content: counter(step);
+  color: #7a5208;
+  font-family: var(--font-display);
+  font-size: 0.875rem;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.9;
+}
+.simmer-ings {
+  max-width: 38rem;
+  margin-top: 1.5rem;
+}
+.simmer-ings-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem 1rem;
+}
+.simmer-ings h3 {
+  margin: 0;
+  color: #7a5208;
+  font-family: var(--font-display);
+  font-size: 0.8125rem;
+  font-weight: 500;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+.simmer-units {
+  display: inline-flex;
+  border: 2px solid var(--ink);
+  border-radius: 999px;
+  overflow: hidden;
+}
+.simmer-units button {
+  min-height: 2.75rem;
+  min-width: 4.5rem;
+  padding: 0 0.9rem;
+  color: var(--ink);
+  font-size: 0.875rem;
+}
+.simmer-units button[aria-pressed="true"] {
+  background: var(--ink);
+  color: #f3e6c8;
+}
+.simmer-ings ul {
+  margin: 0.5rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+.simmer-ings li {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.5rem 0;
+  border-top: 1px dashed var(--card-rule);
+}
+.simmer-ings li b {
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+.simmer-card-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+}
+.simmer-again {
+  margin-top: 1.5rem;
+  min-height: 3rem;
+  padding: 0 1.4rem;
+  border-radius: 999px;
+  border: 2px solid var(--ink);
+  color: var(--ink);
+}
+.simmer-again:hover:not(:disabled) {
+  background: var(--ink);
+  color: #f3e6c8;
+}
+.simmer-again:disabled {
+  opacity: 0.4;
+}
+
+@keyframes seal-stamp {
+  from {
+    opacity: 0;
+    transform: scale(1.7) rotate(-14deg);
+  }
+}
+
+/* ---------- journal ---------- */
+
+.simmer-journal {
+  grid-area: journal;
+}
+.simmer-journal ul {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr));
+  gap: 1.25rem;
+  margin: 1.25rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+.simmer-journal li {
+  border-top: 2px solid var(--plank);
+}
+.simmer-journal-open {
+  display: flex;
+  align-items: center;
+  gap: 0.9rem;
+  width: 100%;
+  min-height: 3rem;
+  padding: 1rem 0.5rem 0.5rem;
+  text-align: left;
+  color: inherit;
+  border-radius: 0.5rem;
+  transition: background 0.2s;
+}
+.simmer-journal-open:hover,
+.simmer-journal-open[aria-pressed="true"] {
+  background: rgba(243, 230, 200, 0.07);
+}
+.simmer-thumb {
+  flex: none;
+  width: 4.75rem;
+  height: 4.75rem;
+}
+.simmer-thumb svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.simmer-journal-name {
+  font-weight: 700;
+}
+.simmer-journal-meta {
+  color: var(--flour-dim);
+  font-size: 0.875rem;
+}
+.simmer-journal-empty {
+  display: flex;
+  align-items: flex-start;
+  gap: 1rem;
+  margin-top: 1.25rem;
+  color: var(--flour-dim);
+}
+.simmer-journal-empty span {
+  flex: none;
+  width: 4.75rem;
+  height: 4.75rem;
+  border-radius: 50%;
+  border: 2px dashed rgba(243, 230, 200, 0.35);
+}
+
+.simmer-tools {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.25rem;
+  margin: -0.6rem -0.5rem 0.4rem 0;
+}
+.simmer-modal .simmer-tools {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  background: linear-gradient(#ecdab0 72%, transparent);
+}
+.simmer-tool {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  min-width: 2.75rem;
+  height: 2.75rem;
+  padding: 0 0.75rem;
+  border-radius: 999px;
+  color: var(--ink);
+  font-size: 0.875rem;
+}
+/* Phones: labels would crowd the card header, so only Close keeps its word; the others are icon-only with aria-labels. */
+@media (max-width: 479px) {
+  .simmer-tool:not(:last-child) span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+}
+.simmer-tool:hover {
+  background: rgba(58, 40, 27, 0.1);
+}
+.simmer-tool svg {
+  width: 1.4rem;
+  height: 1.4rem;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.simmer-share-note {
+  flex: 1;
+  margin: 0;
+  color: var(--ink-dim);
+  font-size: 0.875rem;
+}
+.simmer-shared {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1.5rem;
+  min-height: 70vh;
+}
+.simmer-shared .simmer-plate {
+  width: 100%;
+}
+.simmer-cta {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  text-decoration: none;
+}
+
+.simmer-journal li {
+  position: relative;
+}
+.simmer-journal-remove {
+  position: absolute;
+  top: 0.6rem;
+  right: 0.25rem;
+  display: grid;
+  place-items: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  color: var(--flour-dim);
+  font-size: 1.1rem;
+  border-radius: 50%;
+}
+.simmer-journal-remove:hover {
+  color: var(--kumkum-text);
+  background: rgba(243, 230, 200, 0.07);
+}
+.simmer-journal-open {
+  padding-right: 3rem;
+}
+
+.simmer-journal-where,
+.simmer-journal-undo {
+  margin-top: 0.25rem;
+  color: var(--flour-dim);
+  font-size: 0.875rem;
+}
+.simmer-journal-undo:empty {
+  display: none;
+}
+.simmer-journal-undo button {
+  min-height: 2.75rem;
+  padding: 0 0.5rem;
+  color: var(--flour);
+  text-decoration: underline;
+  text-decoration-color: var(--turmeric);
+  text-underline-offset: 3px;
+}
+.simmer-journal-remove svg {
+  width: 1.25rem;
+  height: 1.25rem;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.simmer-try-label {
+  margin-top: 0.75rem;
+  font-size: 0.875rem;
+}
+/* Beats the recipe-book list rules (`.simmer-journal ul` grid, `li` top border): chips flow in a row across the full width. */
+.simmer-journal ul.simmer-try {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin: 0.5rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+.simmer-journal ul.simmer-try li {
+  border-top: 0;
+}
+.simmer-journal-empty > div {
+  flex: 1;
+  min-width: 0;
+}
+.simmer-try button {
+  min-height: 2.75rem;
+  padding: 0 0.9rem;
+  border: 1.5px solid var(--plank-top);
+  border-radius: 999px;
+  color: var(--flour);
+  font-size: 0.875rem;
+}
+.simmer-try button:hover {
+  background: rgba(243, 230, 200, 0.08);
+}
