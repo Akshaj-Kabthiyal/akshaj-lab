@@ -21,7 +21,7 @@ export type Ingredient = {
   rarity: Rarity;
 };
 
-export const METHODS = ["raw", "steamed", "boiled", "grilled", "baked", "sauteed", "fried", "blended"] as const;
+export const METHODS = ["raw", "steamed", "boiled", "simmered", "stewed", "grilled", "roasted", "baked", "sauteed", "fried", "blended"] as const;
 export type Method = (typeof METHODS)[number];
 
 export type Grade = "A" | "B" | "C" | "D" | "E";
