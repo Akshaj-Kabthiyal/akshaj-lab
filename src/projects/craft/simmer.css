@@ -235,6 +235,20 @@
   cursor: not-allowed;
 }
 
+.simmer-sound {
+  display: block;
+  margin: 0.6rem auto 0;
+  padding: 0.25rem 0.75rem;
+  border-radius: 999px;
+  color: var(--flour-dim);
+  font-size: 0.8125rem;
+  transition: color 0.15s;
+}
+.simmer-sound:hover,
+.simmer-sound[aria-pressed="true"] {
+  color: var(--flour);
+}
+
 .simmer-incpot {
   display: flex;
   flex-wrap: wrap;

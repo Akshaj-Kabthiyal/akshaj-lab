@@ -1,5 +1,5 @@
 import { useEffect } from "react";
-import { AnimatePresence, motion, useAnimationControls } from "motion/react";
+import { AnimatePresence, motion, useAnimationControls, useReducedMotion } from "motion/react";
 import { FoodArt } from "./art/FoodArt";
 import { spring } from "./motion";
 import { hash, type PotItem } from "./comboKey";
@@ -51,6 +51,30 @@ const STARS = [
   [40, 124, 0.8],
 ];
 
+/** Droplets thrown up by a landing: [dx, peak height, extra fall]. Fixed, so renders stay pure. */
+const DROPS: [number, number, number][] = [
+  [-34, 30, 6],
+  [-20, 44, 4],
+  [-8, 52, 2],
+  [10, 48, 3],
+  [24, 40, 5],
+  [38, 26, 7],
+];
+
+const CONFETTI_COLORS = ["#f3da8e", "#d4532f", "#86a95c", "#c98fa2", "#e3b33f"];
+/** Confetti flies out on a golden-angle fan so it looks scattered but is the same every time. */
+const CONFETTI = Array.from({ length: 18 }, (_, i) => {
+  const a = (i * 137.5 * Math.PI) / 180;
+  return {
+    dx: Math.cos(a) * (50 + (i % 5) * 16),
+    up: 70 + (i % 4) * 22,
+    fall: 40 + (i % 3) * 20,
+    spin: (i % 2 ? 1 : -1) * (240 + i * 20),
+    color: CONFETTI_COLORS[i % CONFETTI_COLORS.length],
+    delay: (i % 6) * 0.03,
+  };
+});
+
 /** Stable spot in the broth for a food: depends on the food's id only, so adding another never moves it. */
 function spot(id: string) {
   const h = hash(id);
@@ -68,6 +92,7 @@ export function Hearth({
   emoji,
   firstDiscovery = false,
   chefsTouch = false,
+  confetti = false,
   bloomKey,
   splashKey = 0,
   label,
@@ -79,6 +104,8 @@ export function Hearth({
   emoji?: string;
   firstDiscovery?: boolean;
   chefsTouch?: boolean;
+  /** A great dish (A grade or Chef's Touch): confetti with the reveal. */
+  confetti?: boolean;
   /** Changing this replays the plate-lift. */
   bloomKey?: string;
   /** Changes each time a food lands in the pot: the pot squashes and the broth ripples. */
@@ -92,6 +119,7 @@ export function Hearth({
   const broth = blend(foods.flatMap((f) => Array.from({ length: f.qty }, () => CATEGORY_COLOR[f.ing.category])));
   const cooking = phase === "cooking";
   const done = phase === "done";
+  const still = useReducedMotion();
 
   // A landing squashes the pot a little, anchored at its base.
   const squash = useAnimationControls();
@@ -281,6 +309,27 @@ export function Hearth({
         </g>
         </motion.g>
 
+        {/* droplets thrown up by a landing, in the broth's colour but lighter */}
+        {splashKey > 0 && !still && (
+          <g key={splashKey} aria-hidden>
+            {DROPS.map(([dx, peak, fall], i) => (
+              <motion.circle
+                key={i}
+                cx="160"
+                cy="136"
+                r={2.2 + (i % 3) * 0.5}
+                fill={broth}
+                stroke="#fff"
+                strokeOpacity="0.35"
+                strokeWidth="0.8"
+                initial={{ x: 0, y: 0, opacity: 1 }}
+                animate={{ x: [0, dx * 0.6, dx], y: [0, -peak, fall], opacity: [1, 1, 0] }}
+                transition={{ duration: 0.55, times: [0, 0.45, 1], ease: ["easeOut", "easeIn"], delay: i * 0.015 }}
+              />
+            ))}
+          </g>
+        )}
+
         {/* tongues licking up the sides of the pot */}
         <path className="h-flame h-flame-front" d="M116 252 C104 244 108 230 118 222 C118 234 128 236 126 226 C136 236 132 248 116 252 Z" />
         <path className="h-flame h-flame-front" style={{ animationDelay: "-0.5s" }} d="M204 252 C216 244 212 230 202 222 C202 234 192 236 194 226 C184 236 188 248 204 252 Z" />
@@ -324,6 +373,23 @@ export function Hearth({
                 </motion.text>
               </motion.g>
             )}
+            {confetti &&
+              !still &&
+              CONFETTI.map((c, i) => (
+                <motion.rect
+                  key={i}
+                  x="157"
+                  y="88"
+                  width="5"
+                  height="8"
+                  rx="1"
+                  fill={c.color}
+                  style={{ transformBox: "fill-box", transformOrigin: "center" }}
+                  initial={{ x: 0, y: 0, opacity: 0, rotate: 0 }}
+                  animate={{ x: [0, c.dx * 0.7, c.dx], y: [0, -c.up, c.fall], rotate: [0, c.spin * 0.5, c.spin], opacity: [0, 1, 0] }}
+                  transition={{ duration: 1.5, times: [0, 0.4, 1], ease: ["easeOut", "easeIn"], delay: 0.55 + c.delay }}
+                />
+              ))}
             {(firstDiscovery || chefsTouch) &&
               [
                 [104, 70],

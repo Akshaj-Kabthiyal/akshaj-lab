@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { AnimatePresence, MotionConfig, motion, useMotionValue, useSpring, useTransform, useVelocity } from "motion/react";
 import { FoodArt } from "./art/FoodArt";
 import { arc, spring, type Point } from "./motion";
+import { setSoundOn, sfx, useSoundOn } from "./sound";
 import { DishCard } from "./DishCard";
 import type { PotItem } from "./comboKey";
 import { INGREDIENTS, INGREDIENT_BY_ID, MAX_POT, MAX_QTY, MAX_VARIANTS } from "./ingredients";
@@ -44,6 +45,7 @@ export function Kitchen({
   const [flyers, setFlyers] = useState<Flyer[]>([]);
   const [splashKey, setSplashKey] = useState(0);
   const flyerKey = useRef(0);
+  const soundOn = useSoundOn();
 
   // The drag ghost follows the pointer through motion values (no re-render per
   // move) and tilts with horizontal speed, like a thing being carried.
@@ -110,17 +112,20 @@ export function Kitchen({
     resetResult();
     setPot(have ? pot.map((p) => (p.id === id ? { ...p, qty: p.qty + 1 } : p)) : [...pot, { id, qty: 1 }]);
     if (from) flyToPot(from, id);
+    sfx.plop(from && !prefersReducedMotion() ? 0.28 : 0);
   }
 
   /** Take one portion back out; the food leaves the pot when its last portion goes. */
   function lessen(id: string) {
     if (cooking) return;
     resetResult();
+    sfx.tick();
     setPot(pot.flatMap((p) => (p.id !== id ? [p] : p.qty > 1 ? [{ ...p, qty: p.qty - 1 }] : [])));
   }
 
   function sweep() {
     if (cooking) return;
+    if (pot.length) sfx.tick();
     setPot([]);
     setDish(null);
     setPhase("idle");
@@ -181,6 +186,7 @@ export function Kitchen({
     setNote(null);
     setDish(null);
     setPhase("cooking");
+    const stopSizzle = sfx.sizzle();
     const started = Date.now();
     try {
       const res = await fetch("/api/craft/cook", {
@@ -191,6 +197,7 @@ export function Kitchen({
       const data = (await res.json()) as CookResponse;
       const left = MIN_COOK_MS - (Date.now() - started);
       if (left > 0 && !prefersReducedMotion()) await wait(left);
+      stopSizzle();
       if (!data.ok) {
         setPhase("idle");
         setNote(data.message);
@@ -201,6 +208,7 @@ export function Kitchen({
       setVariant(nextVariant);
       remember(data.dish);
       setPhase("done");
+      sfx.chime(data.dish.isDubious ? "E" : data.dish.stats.grade, data.firstDiscovery || data.dish.stats.chefsTouch);
       // On a phone the plate lands below the pantry: bring it into view.
       setTimeout(() => {
         const el = plateRef.current;
@@ -211,6 +219,7 @@ export function Kitchen({
         }
       }, 120);
     } catch {
+      stopSizzle();
       setPhase("idle");
       setNote("The kitchen didn't answer. Try again in a moment.");
     }
@@ -256,6 +265,7 @@ export function Kitchen({
             emoji={dish?.emoji}
             firstDiscovery={phase === "done" && first}
             chefsTouch={phase === "done" && !!dish?.stats.chefsTouch}
+            confetti={phase === "done" && !dish?.isDubious && (dish?.stats.grade === "A" || !!dish?.stats.chefsTouch)}
             bloomKey={dish?.id}
             splashKey={splashKey}
             label={
@@ -312,6 +322,9 @@ export function Kitchen({
             Empty pot
           </button>
         </div>
+        <button type="button" className="simmer-sound" aria-pressed={soundOn} onClick={() => { setSoundOn(!soundOn); if (!soundOn) setTimeout(() => sfx.plop(), 0); }}>
+          Sound: {soundOn ? "on" : "off"}
+        </button>
       </div>
 
       <section aria-labelledby="pantry-h" className="simmer-pantry">
