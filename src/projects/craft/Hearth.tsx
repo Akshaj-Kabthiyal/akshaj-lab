@@ -20,6 +20,33 @@ const STEAM = [
   "M188 118 C176 100 200 90 188 70 C180 56 196 48 190 36",
 ];
 
+/** Flame tongues, drawn at the fire's base (160, 278). Layers reuse them at smaller scales. */
+const FLAMES = [
+  "M160 278 C112 268 120 222 148 190 C148 214 168 220 164 194 C198 218 208 266 160 278 Z",
+  "M118 278 C94 268 102 238 120 218 C120 236 138 238 134 222 C156 238 150 268 118 278 Z",
+  "M202 278 C226 268 218 238 200 218 C200 236 182 238 186 222 C164 238 170 268 202 278 Z",
+];
+const FLAME_LAYERS = [
+  { cls: "h-flame-back", s: 1 },
+  { cls: "h-flame-mid", s: 0.76 },
+  { cls: "h-flame-core", s: 0.5 },
+];
+
+/** Hanging herb bundles: [x, tint, kind]. They sway very slightly. */
+const HERBS: { x: number; leaf: string; kind: "herb" | "chili" }[] = [
+  { x: 24, leaf: "#7d9c52", kind: "herb" },
+  { x: 50, leaf: "#9bb36a", kind: "herb" },
+  { x: 414, leaf: "#d4532f", kind: "chili" },
+  { x: 440, leaf: "#86a95c", kind: "herb" },
+];
+const FAN = [-26, -13, 0, 13, 26];
+const STARS = [
+  [30, 90, 1.2],
+  [62, 84, 0.9],
+  [74, 110, 1.1],
+  [40, 124, 0.8],
+];
+
 /** Stable spot in the broth for a food: depends on the food's id only, so adding another never moves it. */
 function spot(id: string) {
   const h = hash(id);
@@ -57,14 +84,19 @@ export function Hearth({
 
   return (
     <svg
-      viewBox="0 0 320 300"
+      viewBox="0 0 460 350"
       role="img"
       aria-label={label}
       className={`hearth${cooking ? " is-cooking" : ""}${done ? " is-done" : ""}`}
     >
       <defs>
         <radialGradient id="hearth-glow" cx="50%" cy="100%" r="70%">
-          <stop offset="0" stopColor="#ff9a3c" stopOpacity="0.55" />
+          <stop offset="0" stopColor="#ff9a3c" stopOpacity="0.6" />
+          <stop offset="1" stopColor="#ff9a3c" stopOpacity="0" />
+        </radialGradient>
+        <radialGradient id="room-glow" cx="50%" cy="50%" r="50%">
+          <stop offset="0" stopColor="#ff9a3c" stopOpacity="0.34" />
+          <stop offset="0.6" stopColor="#ff9a3c" stopOpacity="0.1" />
           <stop offset="1" stopColor="#ff9a3c" stopOpacity="0" />
         </radialGradient>
         <linearGradient id="hearth-iron" x1="0" y1="0" x2="1" y2="0">
@@ -72,105 +104,174 @@ export function Hearth({
           <stop offset="0.35" stopColor="#4a3e36" />
           <stop offset="1" stopColor="#241d19" />
         </linearGradient>
+        <linearGradient id="dusk" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stopColor="#25305e" />
+          <stop offset="0.65" stopColor="#7a5b86" />
+          <stop offset="1" stopColor="#e39a62" />
+        </linearGradient>
       </defs>
 
-      {/* stonework: a dashed fat stroke reads as stacked stones */}
-      <path className="h-wall" d="M20 296 V112 Q20 18 160 18 Q300 18 300 112 V296 Z" />
-      <path className="h-stones" d="M36 296 V114 Q36 34 160 34 Q284 34 284 114 V296" />
-      <path className="h-inside" d="M52 296 V118 Q52 52 160 52 Q268 52 268 118 V296 Z" />
-      <rect className="h-glow" x="52" y="120" width="216" height="176" fill="url(#hearth-glow)" />
+      {/* worn plank floor, with the hearthstone slab in front of the fire */}
+      <g className="r-floor">
+        <rect x="0" y="306" width="460" height="44" />
+        {[0, 70, 140, 210, 280, 350, 420, 490].map((x) => (
+          <path key={x} d={`M${x} 306 L${230 + (x - 230) * 1.35} 350`} />
+        ))}
+        <path d="M0 330 H460" />
+      </g>
+      <path className="r-slab" d="M100 306 H400 L428 336 H72 Z" />
+      <ellipse className="r-reflect" cx="250" cy="318" rx="130" ry="11" />
 
-      {/* fire */}
-      <g className="h-fire">
-        <rect className="h-log" x="108" y="268" width="104" height="13" rx="6.5" transform="rotate(-6 160 274)" />
-        <rect className="h-log" x="108" y="268" width="104" height="13" rx="6.5" transform="rotate(6 160 274)" />
-        <path className="h-flame h-flame-a" d="M160 272 C132 262 138 232 154 216 C152 236 170 238 166 218 C186 234 192 260 160 272 Z" />
-        <path className="h-flame h-flame-b" d="M130 272 C116 262 122 244 132 234 C132 248 144 250 142 238 C154 250 150 264 130 272 Z" />
-        <path className="h-flame h-flame-c" d="M192 272 C178 264 182 246 192 236 C192 250 204 250 202 240 C214 252 208 266 192 272 Z" />
-        <path className="h-core" d="M160 272 C148 266 152 250 160 242 C170 252 172 266 160 272 Z" />
+      {/* firelight spilling across the wall and out onto the room */}
+      <ellipse className="r-roomglow" cx="250" cy="250" rx="230" ry="190" fill="url(#room-glow)" />
+
+      {/* dusk window */}
+      <g className="r-window">
+        <path className="r-frame" d="M10 178 V98 Q10 62 53 62 Q96 62 96 98 V178 Z" />
+        <path className="r-glass" d="M18 172 V98 Q18 70 53 70 Q88 70 88 98 V172 Z" fill="url(#dusk)" />
+        {STARS.map(([x, y, r], i) => (
+          <circle key={i} className="r-star" cx={x} cy={y} r={r} style={{ animationDelay: `${i * -0.7}s` }} />
+        ))}
+        <path className="r-hill" d="M18 160 Q40 146 56 156 Q74 146 88 152 V172 H18 Z" />
+        <path className="r-mullion" d="M53 70 V172 M18 124 H88" />
+        <rect className="r-sill" x="4" y="176" width="98" height="9" rx="2" />
       </g>
 
-      {/* crane + chain */}
-      <path className="h-chain" d="M160 52 V122" />
-      <circle className="h-hook" cx="160" cy="124" r="4" />
-
-      {/* pot */}
-      <g className="h-pot">
-        <circle className="h-ear" cx="92" cy="146" r="6" />
-        <circle className="h-ear" cx="228" cy="146" r="6" />
-        <path className="h-body" d="M92 138 Q92 238 160 238 Q228 238 228 138 Z" fill="url(#hearth-iron)" />
-        <ellipse className="h-rim-back" cx="160" cy="138" rx="68" ry="14" />
-        <ellipse className="h-broth" cx="160" cy="138" rx="62" ry="11" style={{ fill: broth }} />
-        <ellipse className="h-sheen" cx="160" cy="138" rx="62" ry="11" />
-
-        {foods.map((f) => {
-          const s = spot(f.id);
-          return (
-            <text
-              key={f.id}
-              className="h-food"
-              x={s.x}
-              y={s.y}
-              style={{ animationDelay: `${s.delay}s` }}
-            >
-              {f.emoji}
-            </text>
-          );
-        })}
-
-        {cooking &&
-          BUBBLES.map((b, i) => (
-            <circle key={i} className="h-bubble" cx={b.x} cy="136" r="3" style={{ animationDelay: `${b.d}s` }} />
-          ))}
-
-        {/* front lip hides the bottom of the floating foods so they sit inside the pot */}
-        <path className="h-lip" d="M92 138 Q92 152 160 152 Q228 152 228 138" />
-        <path className="h-highlight" d="M106 160 Q108 212 140 228" />
-      </g>
-
-      {cooking && (
-        <g className="h-steam" aria-hidden>
-          {STEAM.map((d, i) => (
-            <path key={i} d={d} style={{ animationDelay: `${i * 0.45}s` }} />
-          ))}
-        </g>
-      )}
-
-      {done && (
-        <g aria-hidden key={bloomKey}>
-          <g className="h-puff">
-            <circle cx="160" cy="116" r="26" />
-            <circle cx="136" cy="124" r="18" />
-            <circle cx="186" cy="124" r="18" />
-          </g>
-          {emoji && (
-            <g className="h-plate">
-              <ellipse className="h-plate-shadow" cx="160" cy="98" rx="42" ry="9" />
-              <ellipse className="h-plate-rim" cx="160" cy="94" rx="40" ry="10" />
-              <ellipse className="h-plate-face" cx="160" cy="93" rx="30" ry="7" />
-              <text className="h-dish" x="160" y="90">
-                {emoji}
-              </text>
-            </g>
-          )}
-          {(firstDiscovery || chefsTouch) &&
-            [
-              [104, 70],
-              [218, 62],
-              [128, 38],
-              [196, 40],
-            ].map(([x, y], i) => (
-              <path
-                key={i}
-                className="h-spark"
-                d={`M${x} ${y - 7} L${x + 2} ${y - 2} L${x + 7} ${y} L${x + 2} ${y + 2} L${x} ${y + 7} L${x - 2} ${y + 2} L${x - 7} ${y} L${x - 2} ${y - 2} Z`}
-                style={{ animationDelay: `${0.5 + i * 0.18}s` }}
+      {/* ceiling beam and hanging herbs */}
+      <rect className="r-beam" x="0" y="0" width="460" height="20" />
+      <path className="r-beam-grain" d="M0 7 H460 M0 14 H460" />
+      {HERBS.map((h, i) => (
+        <g key={h.x} className="r-herb" style={{ animationDelay: `${i * -1.3}s` }}>
+          <path className="r-string" d={`M${h.x} 20 V34`} />
+          {FAN.map((deg, k) =>
+            h.kind === "chili" ? (
+              <ellipse
+                key={k}
+                cx={h.x}
+                cy="48"
+                rx="3.4"
+                ry="13"
+                fill={k % 2 ? "#e0623a" : h.leaf}
+                transform={`rotate(${deg} ${h.x} 34)`}
               />
-            ))}
+            ) : (
+              <ellipse
+                key={k}
+                cx={h.x}
+                cy="52"
+                rx="4.6"
+                ry="17"
+                fill={h.leaf}
+                opacity={0.78 + (k % 3) * 0.1}
+                transform={`rotate(${deg} ${h.x} 34)`}
+              />
+            ),
+          )}
+          <rect className="r-tie" x={h.x - 4} y="32" width="8" height="4" rx="1" />
         </g>
-      )}
+      ))}
 
-      <rect className="h-floor" x="0" y="286" width="320" height="14" />
+      <g transform="translate(90 10)">
+        {/* stonework: a dashed fat stroke reads as stacked stones */}
+        <path className="h-wall" d="M20 296 V112 Q20 18 160 18 Q300 18 300 112 V296 Z" />
+        <path className="h-stones" d="M36 296 V114 Q36 34 160 34 Q284 34 284 114 V296" />
+        <path className="h-inside" d="M52 296 V118 Q52 52 160 52 Q268 52 268 118 V296 Z" />
+        <rect className="h-glow" x="52" y="120" width="216" height="176" fill="url(#hearth-glow)" />
+
+        {/* fire: three layers, back to front, plus rising embers */}
+        <g className="h-fire">
+          <rect className="h-log" x="100" y="266" width="120" height="15" rx="7.5" transform="rotate(-7 160 274)" />
+          <rect className="h-log" x="100" y="266" width="120" height="15" rx="7.5" transform="rotate(7 160 274)" />
+          {FLAME_LAYERS.map((l) => (
+            <g key={l.cls} transform={`translate(160 278) scale(${l.s}) translate(-160 -278)`}>
+              {FLAMES.map((d, i) => (
+                <path key={i} className={`h-flame ${l.cls}`} d={d} style={{ animationDelay: `${i * -0.35}s` }} />
+              ))}
+            </g>
+          ))}
+          {[142, 156, 168, 180, 150].map((x, i) => (
+            <circle key={i} className="h-ember" cx={x} cy="236" r="1.8" style={{ animationDelay: `${i * -0.55}s` }} />
+          ))}
+        </g>
+
+        {/* crane + chain */}
+        <path className="h-chain" d="M160 52 V122" />
+        <circle className="h-hook" cx="160" cy="124" r="4" />
+
+        {/* pot */}
+        <g className="h-pot">
+          <circle className="h-ear" cx="92" cy="146" r="6" />
+          <circle className="h-ear" cx="228" cy="146" r="6" />
+          <path className="h-body" d="M92 138 Q92 238 160 238 Q228 238 228 138 Z" fill="url(#hearth-iron)" />
+          <ellipse className="h-rim-back" cx="160" cy="138" rx="68" ry="14" />
+          <ellipse className="h-broth" cx="160" cy="138" rx="62" ry="11" style={{ fill: broth }} />
+          <ellipse className="h-sheen" cx="160" cy="138" rx="62" ry="11" />
+
+          {foods.map((f) => {
+            const s = spot(f.id);
+            return (
+              <text key={f.id} className="h-food" x={s.x} y={s.y} style={{ animationDelay: `${s.delay}s` }}>
+                {f.emoji}
+              </text>
+            );
+          })}
+
+          {cooking &&
+            BUBBLES.map((b, i) => (
+              <circle key={i} className="h-bubble" cx={b.x} cy="136" r="3" style={{ animationDelay: `${b.d}s` }} />
+            ))}
+
+          {/* front lip hides the bottom of the floating foods so they sit inside the pot */}
+          <path className="h-lip" d="M92 138 Q92 152 160 152 Q228 152 228 138" />
+          <path className="h-highlight" d="M106 160 Q108 212 140 228" />
+        </g>
+
+        {/* tongues licking up the sides of the pot */}
+        <path className="h-flame h-flame-front" d="M116 252 C104 244 108 230 118 222 C118 234 128 236 126 226 C136 236 132 248 116 252 Z" />
+        <path className="h-flame h-flame-front" style={{ animationDelay: "-0.5s" }} d="M204 252 C216 244 212 230 202 222 C202 234 192 236 194 226 C184 236 188 248 204 252 Z" />
+
+        {cooking && (
+          <g className="h-steam" aria-hidden>
+            {STEAM.map((d, i) => (
+              <path key={i} d={d} style={{ animationDelay: `${i * 0.45}s` }} />
+            ))}
+          </g>
+        )}
+
+        {done && (
+          <g aria-hidden key={bloomKey}>
+            <g className="h-puff">
+              <circle cx="160" cy="116" r="26" />
+              <circle cx="136" cy="124" r="18" />
+              <circle cx="186" cy="124" r="18" />
+            </g>
+            {emoji && (
+              <g className="h-plate">
+                <ellipse className="h-plate-shadow" cx="160" cy="98" rx="42" ry="9" />
+                <ellipse className="h-plate-rim" cx="160" cy="94" rx="40" ry="10" />
+                <ellipse className="h-plate-face" cx="160" cy="93" rx="30" ry="7" />
+                <text className="h-dish" x="160" y="90">
+                  {emoji}
+                </text>
+              </g>
+            )}
+            {(firstDiscovery || chefsTouch) &&
+              [
+                [104, 70],
+                [218, 62],
+                [128, 38],
+                [196, 40],
+              ].map(([x, y], i) => (
+                <path
+                  key={i}
+                  className="h-spark"
+                  d={`M${x} ${y - 7} L${x + 2} ${y - 2} L${x + 7} ${y} L${x + 2} ${y + 2} L${x} ${y + 7} L${x - 2} ${y + 2} L${x - 7} ${y} L${x - 2} ${y - 2} Z`}
+                  style={{ animationDelay: `${0.5 + i * 0.18}s` }}
+                />
+              ))}
+          </g>
+        )}
+      </g>
     </svg>
   );
 }

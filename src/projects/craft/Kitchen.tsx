@@ -18,7 +18,15 @@ const pigment = (category: keyof typeof CATEGORY_COLOR) => ({ "--pig": CATEGORY_
 
 type Drag = { id: string; x: number; y: number };
 
-export function Kitchen({ title }: { title: React.ReactNode }) {
+export function Kitchen({
+  title,
+  intro,
+  credit,
+}: {
+  title: React.ReactNode;
+  intro: React.ReactNode;
+  credit: React.ReactNode;
+}) {
   const { playerId, journal, remember } = usePlayer();
   const [pot, setPot] = useState<string[]>([]);
   const [dish, setDish] = useState<Dish | null>(null);
@@ -36,11 +44,13 @@ export function Kitchen({ title }: { title: React.ReactNode }) {
 
   const cooking = phase === "cooking";
 
+  /** The pot sits at roughly 40–69% across and 42–71% down the hearth scene; the drop zone is a little looser. */
   function isOverPot(x: number, y: number) {
     const r = potRef.current?.getBoundingClientRect();
     if (!r) return false;
-    const radius = r.width / 2;
-    return Math.hypot(x - (r.left + radius), y - (r.top + r.height / 2)) < radius * 1.05;
+    const nx = (x - r.left) / r.width;
+    const ny = (y - r.top) / r.height;
+    return nx > 0.33 && nx < 0.76 && ny > 0.3 && ny < 0.82;
   }
 
   /** The pinch flies from its mound into the pot (skipped when motion is reduced). */
@@ -56,8 +66,8 @@ export function Kitchen({ title }: { title: React.ReactNode }) {
     el.style.left = `${sx}px`;
     el.style.top = `${sy}px`;
     document.body.appendChild(el);
-    const dx = pot.left + pot.width / 2 - sx;
-    const dy = pot.top + pot.height / 2 - sy;
+    const dx = pot.left + pot.width * 0.54 - sx;
+    const dy = pot.top + pot.height * 0.55 - sy;
     const anim = el.animate(
       [
         { transform: "translate(0, 0) scale(1)", opacity: 1 },
@@ -137,7 +147,11 @@ export function Kitchen({ title }: { title: React.ReactNode }) {
   }
 
   async function cook(nextVariant: number) {
-    if (pot.length === 0 || cooking) return;
+    if (cooking) return;
+    if (pot.length === 0) {
+      setNote("The pot's empty. Tap something on the shelves.");
+      return;
+    }
     setNote(null);
     setDish(null);
     setPhase("cooking");
@@ -192,12 +206,13 @@ export function Kitchen({ title }: { title: React.ReactNode }) {
   const cookLabel = cooking
     ? "Simmering…"
     : pot.length === 0
-      ? "Add food to cook"
+      ? "Fill the pot to cook"
       : `Cook ${pot.length} ${pot.length === 1 ? "food" : "foods"}`;
 
   return (
     <div className="simmer-grid">
       <div className="simmer-title">{title}</div>
+      <div className="simmer-intro">{intro}</div>
 
       <div className="simmer-potcol">
         <div ref={potRef} className="simmer-pot" data-over={over || undefined}>
@@ -210,10 +225,10 @@ export function Kitchen({ title }: { title: React.ReactNode }) {
             bloomKey={dish?.id}
             label={pot.length ? `Cooking pot with ${pot.length} of ${MAX_POT} foods` : "Empty cooking pot over the fire"}
           />
-          {pot.length === 0 && <p className="simmer-pot-hint">Drop food in the pot</p>}
         </div>
 
-        <ul className="simmer-incpot" aria-label="In the pot">
+        {pot.length === 0 && <p className="simmer-pot-hint">Your pot is empty. Tap or drag food in.</p>}
+        <ul className="simmer-incpot" aria-label="In the pot" hidden={pot.length === 0}>
           {pot.map((id) => {
             const ing = INGREDIENT_BY_ID.get(id)!;
             return (
@@ -239,7 +254,7 @@ export function Kitchen({ title }: { title: React.ReactNode }) {
         </p>
 
         <div className="simmer-cookbar">
-          <button type="button" className="simmer-cook" onClick={() => cook(1)} disabled={pot.length === 0 || cooking}>
+          <button type="button" className="simmer-cook" onClick={() => cook(1)} disabled={cooking}>
             {cookLabel}
           </button>
           <button type="button" className="simmer-sweep" onClick={sweep} disabled={pot.length === 0 || cooking}>
@@ -294,6 +309,8 @@ export function Kitchen({ title }: { title: React.ReactNode }) {
       </div>
 
       <Journal journal={journal} />
+
+      <div className="simmer-creditarea">{credit}</div>
 
       {drag && (
         <div className="simmer-ghost" style={{ left: drag.x, top: drag.y }} aria-hidden>

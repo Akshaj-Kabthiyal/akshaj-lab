@@ -22,7 +22,7 @@ export const EFFECT_COLOR: Record<EffectId, string> = {
 };
 
 /** Average a list of #rrggbb colours. Empty list gives plain water. */
-export function blend(colors: readonly string[], fallback = "#6f8a8f"): string {
+export function blend(colors: readonly string[], fallback = "#c39a52"): string {
   if (colors.length === 0) return fallback;
   const sum = [0, 0, 0];
   for (const c of colors) {
