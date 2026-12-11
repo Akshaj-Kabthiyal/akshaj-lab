@@ -3,14 +3,17 @@
 import { useState } from "react";
 import { contact } from "./data";
 
-const pill =
-  "inline-flex min-h-11 items-center rounded-full border-2 border-foreground px-5 font-display text-xs font-semibold hover:bg-foreground hover:text-background";
+const base =
+  "inline-flex min-h-11 items-center rounded-full border-2 px-5 font-display text-xs font-semibold";
+const primary = `${base} border-accent bg-accent text-background hover:brightness-110`;
+const outline = `${base} border-foreground hover:bg-foreground hover:text-background`;
 
 /**
- * Email is never in the server HTML. It is assembled here, in the browser,
- * and only on a click: "Copy email" copies it, "Show email" prints it.
+ * LinkedIn is the primary contact, so it leads. The email is never in the
+ * server HTML: it is assembled here, in the browser, only on a click
+ * ("Copy email" copies it, "Show email" prints it).
  */
-export function EmailActions() {
+export function ContactActions() {
   const [status, setStatus] = useState("");
   const [shown, setShown] = useState(false);
   const address = () => `${contact.emailUser}@${contact.emailDomain}`;
@@ -26,23 +29,19 @@ export function EmailActions() {
   }
 
   return (
-    <>
-      <button
-        type="button"
-        onClick={copy}
-        className="inline-flex min-h-11 items-center rounded-full border-2 border-accent bg-accent px-5 font-display text-xs font-semibold text-background hover:brightness-110"
-      >
+    <div className="flex flex-wrap items-center gap-3">
+      <a href={contact.linkedin} target="_blank" rel="noopener noreferrer" className={primary}>
+        LinkedIn<span className="sr-only"> (opens in a new tab)</span>
+      </a>
+      <button type="button" onClick={copy} className={outline}>
         Copy email
       </button>
       {!shown && (
-        <button type="button" onClick={() => setShown(true)} className={pill}>
+        <button type="button" onClick={() => setShown(true)} className={outline}>
           Show email
         </button>
       )}
-      <a href={contact.linkedin} target="_blank" rel="noopener noreferrer" className={pill}>
-        LinkedIn<span className="sr-only"> (opens in a new tab)</span>
-      </a>
-      <p role="status" aria-live="polite" className="basis-full text-muted">
+      <p role="status" aria-live="polite" className="basis-full text-muted empty:hidden">
         {shown ? (
           <a href={`mailto:${address()}`} className="underline underline-offset-4">
             {address()}
@@ -52,6 +51,6 @@ export function EmailActions() {
         )}
         {shown && status && <span className="sr-only"> {status}</span>}
       </p>
-    </>
+    </div>
   );
 }

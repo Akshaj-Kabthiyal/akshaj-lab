@@ -18,8 +18,9 @@ function duration(e: TimelineEntry): string | null {
 
 /**
  * Date ruler + list, linked. Selecting a bar (pointer/touch) or a row
- * (pointer/keyboard) highlights both and expands that row. Hover previews
- * the same highlight, but nothing depends on hover.
+ * (pointer/keyboard) selects that entry: its bar lights up and its row
+ * expands. Hovering previews with a lighter state (bar lights, row tints) and
+ * never moves the selection. Nothing depends on hover.
  * Bars are pointer-only shortcuts (aria-hidden, no tab stop); the rows are
  * the accessible controls, so keyboard and screen-reader users lose nothing.
  */
@@ -39,12 +40,23 @@ export function Timeline({ entries }: Props) {
     <div className="space-y-8">
       <div aria-hidden="true" className="select-none">
         <div className="relative h-24 border-b border-border sm:h-28">
+          {/* Faint year ticks so bars can be read against the axis. */}
+          {years.map((y) => (
+            <span
+              key={y}
+              className="absolute inset-y-0 w-px bg-border"
+              style={{ left: `${pct(y * 12)}%` }}
+            />
+          ))}
           {entries.map((e, i) => {
             const start = toIndex(e.from);
             const end = e.to ? toIndex(e.to) : nowIdx;
             const left = pct(start);
-            const width = Math.max(pct(end + 1) - left, 0.8);
+            const right = pct(end + 1);
+            const width = Math.max(right - left, 0.8);
             const active = focus === i;
+            const top = 2 + (i % 5) * 18;
+            const labelRight = right < 55;
             return (
               <div key={`${e.title}-${e.range}`}>
                 <button
@@ -54,7 +66,7 @@ export function Timeline({ entries }: Props) {
                   onMouseEnter={() => setHovered(i)}
                   onMouseLeave={() => setHovered(null)}
                   className="absolute flex h-6 items-center transition-opacity"
-                  style={{ left: `${left}%`, width: `${width}%`, top: `${2 + (i % 5) * 18}px`, opacity: active ? 1 : 0.45 }}
+                  style={{ left: `${left}%`, width: `${width}%`, top: `${top}px`, opacity: active ? 1 : 0.6 }}
                 >
                   <span
                     className={`block h-2.5 w-full rounded-full transition-all ${
@@ -62,12 +74,25 @@ export function Timeline({ entries }: Props) {
                     } ${active ? "h-3.5 ring-2 ring-foreground" : ""}`}
                   />
                 </button>
+                {/* Wide screens: every bar is labelled. */}
+                <span
+                  className={`pointer-events-none absolute hidden whitespace-nowrap text-[0.9375rem] leading-6 sm:block ${
+                    active ? "text-foreground" : "text-muted"
+                  }`}
+                  style={{
+                    top: `${top}px`,
+                    ...(labelRight ? { left: `calc(${right}% + 8px)` } : { right: `calc(${100 - left}% + 8px)` }),
+                  }}
+                >
+                  {e.title}
+                </span>
+                {/* Phones: no room for all labels, so only the active bar is named. */}
                 {active && (
                   <span
-                    className="pointer-events-none absolute z-10 whitespace-nowrap rounded bg-foreground px-2 py-0.5 font-display text-[10px] font-semibold text-background"
+                    className="pointer-events-none absolute z-10 whitespace-nowrap rounded bg-foreground px-2 py-0.5 font-display text-[10px] font-semibold text-background sm:hidden"
                     style={{
                       ...(left > 60 ? { right: `${100 - (left + width)}%` } : { left: `${left}%` }),
-                      top: `${-14 + (i % 5) * 18}px`,
+                      top: `${top - 16}px`,
                     }}
                   >
                     {e.title}
@@ -88,7 +113,7 @@ export function Timeline({ entries }: Props) {
             </span>
           ))}
         </div>
-        <p className="mt-3 flex gap-5 text-sm text-muted">
+        <p className="mt-3 flex gap-5 text-base text-muted">
           <span><span className="mr-2 inline-block size-2.5 rounded-full bg-accent" />Work</span>
           <span><span className="mr-2 inline-block size-2.5 rounded-full bg-muted" />Education</span>
         </p>
@@ -97,30 +122,31 @@ export function Timeline({ entries }: Props) {
       <ol className="border-t border-border">
         {entries.map((e, i) => {
           const open = selected === i;
-          const lit = focus === i;
           const dur = duration(e);
+          const tint = !open && hovered === i ? "bg-surface" : "";
           return (
-            <li key={`${e.title}-${e.range}`} className="border-b border-border">
+            <li
+              key={`${e.title}-${e.range}`}
+              className={`border-b border-border transition-colors ${open ? "bg-foreground text-background" : tint}`}
+            >
               <button
                 type="button"
                 aria-expanded={open}
                 onClick={() => setSelected(i)}
                 onMouseEnter={() => setHovered(i)}
                 onMouseLeave={() => setHovered(null)}
-                className={`grid w-full gap-1 px-3 py-4 text-left transition-colors sm:grid-cols-[14rem_1fr] sm:gap-6 ${
-                  lit ? "bg-foreground text-background" : ""
-                }`}
+                className="grid w-full gap-1 px-3 py-4 text-left sm:grid-cols-[14rem_1fr] sm:gap-6"
               >
-                <span className={`font-display text-xs font-semibold ${lit ? "" : "text-muted"}`}>{e.range}</span>
+                <span className={`font-display text-xs font-semibold ${open ? "" : "text-muted"}`}>{e.range}</span>
                 <span>
                   <span className="block font-display text-lg font-bold">{e.title}</span>
-                  <span className={`block ${lit ? "text-background/80" : "text-muted"}`}>{e.org}</span>
+                  <span className={`block ${open ? "text-background/75" : "text-muted"}`}>{e.org}</span>
                 </span>
               </button>
               {open && (e.details?.length || dur) && (
                 <div className="grid gap-1 px-3 pb-5 sm:grid-cols-[14rem_1fr] sm:gap-6">
                   <span className="hidden sm:block" />
-                  <ul className="space-y-1 text-muted">
+                  <ul className="space-y-1 text-background/80">
                     {dur && <li>About {dur}.</li>}
                     {e.details?.map((d) => <li key={d}>{d}</li>)}
                   </ul>

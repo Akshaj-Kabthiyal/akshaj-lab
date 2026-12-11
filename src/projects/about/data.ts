@@ -31,6 +31,8 @@ export type Interest = {
    * worked out."; recipe "Combine ingredients and see what they make.")
    */
   line?: string;
+  /** Plain status so unfinished ideas read as intentional. */
+  status: "Coming soon" | "Idea";
 };
 
 export const profile = {
@@ -53,11 +55,11 @@ export const timeline: TimelineEntry[] = [
 ];
 
 export const interests: Interest[] = [
-  { name: "Bengaluru fog-of-war map", href: "/fog" },
-  { name: "Neighbourhood ratings" },
-  { name: "City radius" },
-  { name: "Moving economics" },
-  { name: "Recipe combiner", href: "/craft" },
+  { name: "Bengaluru fog-of-war map", href: "/fog", status: "Coming soon" },
+  { name: "Neighbourhood ratings", status: "Idea" },
+  { name: "City radius", status: "Idea" },
+  { name: "Moving economics", status: "Idea" },
+  { name: "Recipe combiner", href: "/craft", status: "Coming soon" },
 ];
 
 export const contact = {
