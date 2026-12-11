@@ -1,0 +1,26 @@
+# dependencies
+node_modules/
+
+# next.js
+.next/
+out/
+
+# env and secrets
+.env
+.env.*
+!.env.example
+
+# location and personal data (never commit)
+data/private/
+*.gpx
+*.geojson.private
+
+# misc
+.DS_Store
+*.log
+.vercel/
+
+# typescript / npm
+next-env.d.ts
+*.tsbuildinfo
+npm-debug.log*
