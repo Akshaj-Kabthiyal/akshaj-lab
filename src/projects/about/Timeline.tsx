@@ -62,7 +62,7 @@ export function Timeline({ entries }: Props) {
   const groups = groupEntries(entries);
   const [selected, setSelected] = useState<number | null>(0);
   const [hovered, setHovered] = useState<number | null>(null);
-  const cardRefs = useRef<(HTMLButtonElement | null)[]>([]);
+  const cardRefs = useRef<(HTMLElement | null)[]>([]);
   const focus = hovered ?? selected;
 
   const nowIdx = toIndex(RULER_END);
@@ -76,7 +76,7 @@ export function Timeline({ entries }: Props) {
     { kind: "education", label: "Education" },
   ] as const;
 
-  const focusGroup = focus === null ? null : groups[focus];
+  const focusGroup = selected === null ? null : groups[selected];
 
   const pickFromStrip = (gi: number) => {
     setSelected(gi);
@@ -104,37 +104,44 @@ export function Timeline({ entries }: Props) {
               ))}
               {lanes.map((l) => (
                 <div key={l.kind} className="relative h-11">
-                  {groups.map((g, gi) =>
-                    g.kind !== l.kind
-                      ? null
-                      : g.stages.map((e) => {
+                  {groups.map((g, gi) => {
+                    if (g.kind !== l.kind) return null;
+                    const gLeft = pct(toIndex(g.from));
+                    const gRight = pct(g.to ? toIndex(g.to) : nowIdx + 1);
+                    const gWidth = Math.max(gRight - gLeft, 0.8);
+                    const active = focus === gi;
+                    return (
+                      <span key={`${g.org}-${g.range}`}>
+                        {g.stages.map((e) => {
                           const left = pct(toIndex(e.from));
                           const right = pct(e.to ? toIndex(e.to) : nowIdx + 1);
                           const width = Math.max(right - left, 0.8);
-                          const active = focus === gi;
                           return (
-                            <span key={`${e.title}-${e.range}`}>
-                              {/* Visible bar. */}
-                              <span
-                                className={`absolute top-2.5 h-6 rounded-full border-2 border-background transition-shadow ${
-                                  e.kind === "work" ? "bg-accent" : "bg-muted"
-                                } ${active ? "ring-2 ring-foreground" : ""}`}
-                                style={{ left: `${left}%`, width: `${width}%`, minWidth: "10px" }}
-                              />
-                              {/* Touch target: at least 44px wide, centred on the bar. */}
-                              <button
-                                type="button"
-                                tabIndex={-1}
-                                onClick={() => pickFromStrip(gi)}
-                                onMouseEnter={() => setHovered(gi)}
-                                onMouseLeave={() => setHovered(null)}
-                                className="absolute inset-y-0 -translate-x-1/2"
-                                style={{ left: `${left + width / 2}%`, width: `max(${width}%, 44px)` }}
-                              />
-                            </span>
+                            <span
+                              key={`${e.title}-${e.range}`}
+                              className={`absolute top-2.5 h-6 rounded-full transition-shadow ${
+                                e.kind === "work" ? "bg-accent" : "bg-muted"
+                              } ${active ? "ring-2 ring-foreground" : ""}`}
+                              // Small inset so touching stages (promotions) stay distinct.
+                              style={{ left: `calc(${left}% + 1px)`, width: `calc(${width}% - 2px)`, minWidth: "10px" }}
+                            />
                           );
-                        }),
-                  )}
+                        })}
+                        {/* One touch target per card, at least 44px wide, centred on its span. Different cards never overlap. */}
+                        <button
+                          type="button"
+                          tabIndex={-1}
+                          // Keep focus off this aria-hidden control; the cards are the accessible ones.
+                          onMouseDown={(ev) => ev.preventDefault()}
+                          onClick={() => pickFromStrip(gi)}
+                          onMouseEnter={() => setHovered(gi)}
+                          onMouseLeave={() => setHovered(null)}
+                          className="absolute inset-y-0 -translate-x-1/2"
+                          style={{ left: `${gLeft + gWidth / 2}%`, width: `max(${gWidth}%, 44px)` }}
+                        />
+                      </span>
+                    );
+                  })}
                 </div>
               ))}
             </div>
@@ -163,8 +170,45 @@ export function Timeline({ entries }: Props) {
           const work = g.kind === "work";
           const dur = durationOf(g.from, g.to);
           const hasDetail = g.stages.some((s) => s.details?.length);
-          const tint = !open && hovered === gi ? "bg-surface" : "";
-          const grouped = g.stages.length > 1;
+          const hover = hovered === gi && !open;
+          const cardClass = `col-start-2 rounded-lg border p-4 text-left transition-colors ${
+            open ? "border-accent bg-surface" : hover ? "border-border bg-surface" : "border-border"
+          }`;
+          const body = (
+            <>
+              <span className={`flex flex-wrap items-center gap-x-3 gap-y-1 font-display text-xs font-semibold text-muted`}>
+                <span>{KIND_LABEL[g.kind]}</span>
+                <span aria-hidden="true">·</span>
+                <span>{g.range}</span>
+                {dur && <span className="rounded-full border border-border px-2 py-0.5">{dur}</span>}
+              </span>
+              <span className="mt-1 flex items-start justify-between gap-3">
+                <span className="block font-display text-lg font-bold">{g.org}</span>
+                {hasDetail && (
+                  <svg
+                    aria-hidden="true"
+                    viewBox="0 0 12 12"
+                    className={`mt-2 size-3 shrink-0 text-muted transition-transform motion-reduce:transition-none ${open ? "rotate-180" : ""}`}
+                  >
+                    <path d="M2 4.5 6 8.5 10 4.5" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+                  </svg>
+                )}
+              </span>
+              <ul className="mt-1 space-y-2">
+                {g.stages.map((s) => (
+                  <li key={s.title}>
+                    <span className="font-semibold">{s.title}</span>
+                    {g.stages.length > 1 && <span className="ml-2 text-sm text-muted">{s.range}</span>}
+                    {open && s.details?.length ? (
+                      <ul className="mt-1 space-y-1 text-muted">
+                        {s.details.map((d) => <li key={d}>{d}</li>)}
+                      </ul>
+                    ) : null}
+                  </li>
+                ))}
+              </ul>
+            </>
+          );
           return (
             <li key={`${g.org}-${g.range}`} className="relative grid grid-cols-[0.75rem_1fr] gap-x-4 pb-4">
               {/* Spine segment: runs from this dot to the next, and stops at the last one. */}
@@ -177,56 +221,33 @@ export function Timeline({ entries }: Props) {
                   work ? "bg-accent" : "bg-muted"
                 } ${open ? "ring-2 ring-foreground" : ""}`}
               />
-              <button
-                ref={(el) => {
-                  cardRefs.current[gi] = el;
-                }}
-                type="button"
-                {...(hasDetail ? { "aria-expanded": open } : { "aria-pressed": open })}
-                onClick={() => setSelected(open ? null : gi)}
-                onMouseEnter={() => setHovered(gi)}
-                onMouseLeave={() => setHovered(null)}
-                className={`col-start-2 rounded-lg border border-border p-4 text-left transition-colors ${
-                  open ? "bg-foreground text-background" : tint
-                }`}
-              >
-                <span className={`flex flex-wrap items-center gap-x-3 gap-y-1 font-display text-xs font-semibold ${open ? "" : "text-muted"}`}>
-                  <span>{KIND_LABEL[g.kind]}</span>
-                  <span aria-hidden="true">·</span>
-                  <span>{g.range}</span>
-                  {dur && (
-                    <span className={`rounded-full border px-2 py-0.5 ${open ? "border-background/40" : "border-border"}`}>{dur}</span>
-                  )}
-                </span>
-                {grouped ? (
-                  <>
-                    <span className="mt-1 block font-display text-lg font-bold">{g.org}</span>
-                    <ul className="mt-2 space-y-2">
-                      {g.stages.map((s) => (
-                        <li key={s.title}>
-                          <span className="font-semibold">{s.title}</span>
-                          <span className={`ml-2 text-sm ${open ? "text-background/85" : "text-muted"}`}>{s.range}</span>
-                          {open && s.details?.length ? (
-                            <ul className="mt-1 space-y-1 text-background/80">
-                              {s.details.map((d) => <li key={d}>{d}</li>)}
-                            </ul>
-                          ) : null}
-                        </li>
-                      ))}
-                    </ul>
-                  </>
-                ) : (
-                  <>
-                    <span className="mt-1 block font-display text-lg font-bold">{g.stages[0].title}</span>
-                    <span className={`block font-medium ${open ? "text-background/85" : "text-muted"}`}>{g.org}</span>
-                    {open && g.stages[0].details?.length ? (
-                      <ul className="mt-3 space-y-1.5 text-background/80">
-                        {g.stages[0].details.map((d) => <li key={d}>{d}</li>)}
-                      </ul>
-                    ) : null}
-                  </>
-                )}
-              </button>
+              {hasDetail ? (
+                <button
+                  ref={(el) => {
+                    cardRefs.current[gi] = el;
+                  }}
+                  type="button"
+                  aria-expanded={open}
+                  onClick={() => setSelected(open ? null : gi)}
+                  onMouseEnter={() => setHovered(gi)}
+                  onMouseLeave={() => setHovered(null)}
+                  className={cardClass}
+                >
+                  {body}
+                </button>
+              ) : (
+                // Nothing to reveal, so no button: it stays plain content, and the strip can still highlight it.
+                <div
+                  ref={(el) => {
+                    cardRefs.current[gi] = el;
+                  }}
+                  onMouseEnter={() => setHovered(gi)}
+                  onMouseLeave={() => setHovered(null)}
+                  className={cardClass}
+                >
+                  {body}
+                </div>
+              )}
             </li>
           );
         })}

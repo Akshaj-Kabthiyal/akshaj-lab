@@ -31,3 +31,8 @@ About@2x.png
 # resumes (contain private contact details)
 *.docx
 *.pdf
+
+# local tooling state (may hold local settings, caches, screenshots)
+.claude/settings.local.json
+.impeccable/
+.cursor/

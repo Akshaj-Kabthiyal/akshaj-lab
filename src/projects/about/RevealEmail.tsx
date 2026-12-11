@@ -36,20 +36,23 @@ export function ContactActions() {
       <button type="button" onClick={copy} className={outline}>
         Copy email
       </button>
-      {!shown && (
+      {/* The button turns into the address in place, as a pill of the same shape, so nothing jumps. */}
+      {shown ? (
+        <>
+          <a href={`mailto:${address()}`} className={outline}>
+            {address()}
+          </a>
+          <button type="button" onClick={() => setShown(false)} className={outline}>
+            Hide email
+          </button>
+        </>
+      ) : (
         <button type="button" onClick={() => setShown(true)} className={outline}>
           Show email
         </button>
       )}
       <p role="status" aria-live="polite" className="basis-full text-muted empty:hidden">
-        {shown ? (
-          <a href={`mailto:${address()}`} className="underline underline-offset-4">
-            {address()}
-          </a>
-        ) : (
-          status
-        )}
-        {shown && status && <span className="sr-only"> {status}</span>}
+        {status}
       </p>
     </div>
   );
