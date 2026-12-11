@@ -34,5 +34,7 @@ About@2x.png
 
 # local tooling state (may hold local settings, caches, screenshots)
 .claude/settings.local.json
+.claude/skills/
+.claude/agents/
 .impeccable/
 .cursor/
