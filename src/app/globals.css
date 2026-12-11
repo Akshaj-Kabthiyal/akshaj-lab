@@ -66,3 +66,7 @@ li {
     scroll-behavior: auto !important;
   }
 }
+@keyframes greet-in {
+  from { transform: translateY(70%); opacity: 0; }
+  to { transform: translateY(0); opacity: 1; }
+}

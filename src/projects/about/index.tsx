@@ -1,3 +1,4 @@
+import { Greeting } from "./Greeting";
 import { Badge } from "./Badge";
 import { Timeline } from "./Timeline";
 import { ContactActions } from "./RevealEmail";
@@ -10,7 +11,7 @@ export function About() {
     <article className="space-y-20 sm:space-y-24">
       <header className="relative">
         <Badge />
-        <p lang="hi" className="text-2xl text-accent">नमस्ते</p>
+        <Greeting />
         <h1 className="!font-text mt-2 text-[clamp(3rem,13.5vw,6.5rem)] font-bold leading-[1.08] tracking-[-0.04em]">
           Akshaj<br />Kabthiyal
         </h1>
