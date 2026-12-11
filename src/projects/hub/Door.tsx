@@ -44,24 +44,37 @@ const FUN_CHIPS = [
 ];
 
 function FunPreview() {
+  // Light-on-dark at rest, flips to dark-on-cream when the card is hovered or focused.
+  const pill = (accent?: boolean) =>
+    accent
+      ? "bg-accent text-background"
+      : "border-2 border-foreground/40 text-foreground/70 group-hover:border-background/70 group-hover:text-background group-focus-visible:border-background/70 group-focus-visible:text-background";
   return (
     <>
+      {/* Phones: a small static row, since there's no hover. */}
+      <div aria-hidden className="pointer-events-none absolute left-5 top-16 flex items-center gap-2 text-sm font-semibold sm:hidden">
+        <span className={`rounded-full px-3 py-0.5 ${pill()}`}>fire</span>
+        <span className="text-foreground/50">+</span>
+        <span className={`rounded-full px-3 py-0.5 ${pill()}`}>water</span>
+        <span className="text-foreground/50">=</span>
+        <span className={`rounded-full px-3 py-0.5 ${pill(true)}`}>steam</span>
+      </div>
+
       <div
         aria-hidden
         className="pointer-events-none absolute inset-0 hidden opacity-0 transition-opacity duration-300 group-hover:opacity-100 sm:block [background-image:radial-gradient(currentColor_1.5px,transparent_1.5px)] [background-size:18px_18px] text-background/25"
       />
-      <div aria-hidden className="pointer-events-none absolute inset-0 hidden opacity-0 transition-opacity duration-300 group-hover:opacity-100 sm:block">
+      {/* Toys scattered on the card, visible at rest so the card isn't empty. */}
+      <div aria-hidden className="pointer-events-none absolute inset-0 hidden sm:block">
         {FUN_CHIPS.map((c) =>
           c.plain ? (
-            <span key={c.t} className="absolute text-xl font-bold text-background/60" style={{ left: c.x, top: c.y }}>
+            <span key={c.t} className="absolute text-xl font-bold text-foreground/40 group-hover:text-background/60" style={{ left: c.x, top: c.y }}>
               {c.t}
             </span>
           ) : (
             <span
               key={c.t}
-              className={`absolute rounded-full px-3 py-1 text-sm font-semibold ${
-                c.accent ? "bg-accent text-background" : "border-2 border-background/70 text-background"
-              }`}
+              className={`absolute rounded-full px-3 py-1 text-sm font-semibold ${pill(c.accent)}`}
               style={{ left: c.x, top: c.y, rotate: c.r }}
             >
               {c.t}
@@ -69,7 +82,7 @@ function FunPreview() {
           ),
         )}
       </div>
-      {/* Fog layer: opaque cream with a hole that follows the pointer. */}
+      {/* Fog layer: appears on hover, opaque cream with a hole that follows the pointer. */}
       <div
         aria-hidden
         className="pointer-events-none absolute inset-0 hidden bg-foreground opacity-0 transition-opacity duration-300 group-hover:opacity-100 sm:block [mask-image:radial-gradient(circle_110px_at_var(--x,70%)_var(--y,40%),transparent_0,transparent_70%,#000_100%)]"
@@ -116,7 +129,7 @@ export function Door({
       ref={ref}
       href={room.href}
       onPointerMove={onMove}
-      className="group relative flex h-full min-h-48 flex-col justify-between overflow-hidden rounded-2xl border border-border bg-surface p-5 transition-all duration-200 hover:-translate-y-1 hover:border-foreground hover:bg-foreground hover:text-background focus-visible:-translate-y-1 focus-visible:bg-foreground focus-visible:text-background sm:p-6"
+      className={`group relative flex h-full ${featured ? "min-h-72" : "min-h-48"} flex-col justify-between overflow-hidden rounded-2xl border border-border bg-surface p-5 transition-all duration-200 active:translate-y-0 active:scale-[0.99] hover:-translate-y-1 hover:border-foreground hover:bg-foreground hover:text-background focus-visible:-translate-y-1 focus-visible:bg-foreground focus-visible:text-background sm:p-6`}
     >
       {preview === "ruler" && <RulerPreview />}
       {preview === "fun" && <FunPreview />}

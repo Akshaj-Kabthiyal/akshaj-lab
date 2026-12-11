@@ -2,7 +2,7 @@ export type Room = {
   href: string;
   label: string;
   blurb: string;
-  status?: "Live" | "Soon";
+  status?: "Live" | "Building" | "Soon";
   /** The biggest door on the hub. */
   large?: boolean;
 };
@@ -10,8 +10,8 @@ export type Room = {
 /** Top-level doors: hub and nav. Add a new section here. */
 export const rooms: Room[] = [
   { href: "/about", label: "About", blurb: "Who I am and what I do.", status: "Live" },
-  { href: "/fun", label: "Fun", blurb: "Games, maps and toys I'm playing with.", status: "Live", large: true },
-  { href: "/serious", label: "Serious", blurb: "Work and the grown-up stuff.", status: "Soon" },
+  { href: "/fun", label: "Fun", blurb: "Games, maps and toys I'm playing with.", status: "Building", large: true },
+  { href: "/work", label: "Work", blurb: "Work projects, kept separate from the fun stuff.", status: "Soon" },
 ];
 
 /** What lives inside the Fun section. Add a new toy here. */

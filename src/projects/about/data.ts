@@ -1,3 +1,4 @@
+import { profile } from "@/lib/profile";
 // Content for /about. Edit here; the components just render it.
 // Rules: title and dates only for jobs. No customers, metrics or product details.
 
@@ -18,11 +19,7 @@ export type TimelineEntry = {
   details?: string[];
 };
 
-export const profile = {
-  name: "Akshaj Kabthiyal",
-  location: "Bengaluru, India",
-  bio: "Senior Data Scientist who leads a small team on anomaly detection, forecasting and LLM-based systems.",
-};
+export { profile };
 
 /** Where the date ruler ends (year, month). Fixed because pages are prerendered; bump when updating the timeline. */
 export const RULER_END: [number, number] = [2026, 12];

@@ -1,10 +1,11 @@
 import { Door } from "./Door";
 import { rooms } from "@/lib/routes";
+import { profile } from "@/lib/profile";
 
 const previews: Record<string, "ruler" | "fun" | "lines"> = {
   "/about": "ruler",
   "/fun": "fun",
-  "/serious": "lines",
+  "/work": "lines",
 };
 
 export function Hub() {
@@ -17,8 +18,9 @@ export function Hub() {
         >
           akshaj<span className="text-accent">-</span>lab
         </h1>
-        <p className="mt-6 max-w-xl font-serif text-2xl leading-snug sm:text-3xl">
-          The personal site and playground of Akshaj Kabthiyal, in Bengaluru. Pick a door.
+        <p className="mt-6 max-w-2xl font-serif text-2xl leading-snug sm:text-3xl">{profile.bio}</p>
+        <p className="mt-3 text-muted">
+          {profile.name} · {profile.location}
         </p>
       </section>
 
