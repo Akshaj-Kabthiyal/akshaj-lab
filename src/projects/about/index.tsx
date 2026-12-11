@@ -26,8 +26,8 @@ export function About() {
       </section>
 
       <section aria-labelledby="likes">
-        <h2 id="likes" className="text-xl font-semibold">What I like doing</h2>
-        <p className="mt-1 text-sm text-muted">The experiments on this site.</p>
+        <h2 id="likes" className="text-xl font-semibold">Experiments</h2>
+        <p className="mt-1 text-sm text-muted">Ideas being explored on this site.</p>
         <ul className="mt-4 space-y-4">
           {interests.map((i) => (
             <li key={i.name}>

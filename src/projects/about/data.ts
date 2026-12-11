@@ -33,7 +33,7 @@ export const timeline: TimelineEntry[] = [
   { title: "B.Tech Computer Science", org: "Delhi Technological University", start: "2018", end: "2022", kind: "education" },
 ];
 
-const TODO_LINE = "TODO: a personal line in Akshaj's own words.";
+const TODO_LINE = "TODO: one line on the idea, in Akshaj's own words.";
 
 export const interests: Interest[] = [
   { name: "Bengaluru fog-of-war map", href: "/fog", line: TODO_LINE },
