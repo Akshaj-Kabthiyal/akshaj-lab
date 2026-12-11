@@ -4,9 +4,10 @@ import { useEffect, useRef, useState } from "react";
 import { AnimatePresence, MotionConfig, motion, useMotionValue, useSpring, useTransform, useVelocity } from "motion/react";
 import { FoodArt } from "./art/FoodArt";
 import { arc, spring, type Point } from "./motion";
-import { setSoundOn, sfx, useSoundOn } from "./sound";
+import { SoundMeter } from "./SoundMeter";
+import { enterKitchen, sfx } from "./sound";
 import { DishCard } from "./DishCard";
-import type { PotItem } from "./comboKey";
+import { parseKey, type PotItem } from "./comboKey";
 import { INGREDIENTS, INGREDIENT_BY_ID, MAX_POT, MAX_QTY, MAX_VARIANTS } from "./ingredients";
 import { Journal } from "./Journal";
 import { Hearth, type HearthPhase } from "./Hearth";
@@ -37,6 +38,8 @@ export function Kitchen({
   const [pot, setPot] = useState<PotItem[]>([]);
   const [dish, setDish] = useState<Dish | null>(null);
   const [first, setFirst] = useState(false);
+  /** The card on show was reopened from the recipe book, not just cooked. */
+  const [fromBook, setFromBook] = useState(false);
   const [variant, setVariant] = useState(1);
   const [phase, setPhase] = useState<HearthPhase>("idle");
   const [note, setNote] = useState<string | null>(null);
@@ -45,7 +48,6 @@ export function Kitchen({
   const [flyers, setFlyers] = useState<Flyer[]>([]);
   const [splashKey, setSplashKey] = useState(0);
   const flyerKey = useRef(0);
-  const soundOn = useSoundOn();
 
   // The drag ghost follows the pointer through motion values (no re-render per
   // move) and tilts with horizontal speed, like a thing being carried.
@@ -88,6 +90,7 @@ export function Kitchen({
   function resetResult() {
     setNote(null);
     setDish(null);
+    setFromBook(false);
     setPhase("idle");
   }
 
@@ -128,6 +131,7 @@ export function Kitchen({
     if (pot.length) sfx.tick();
     setPot([]);
     setDish(null);
+    setFromBook(false);
     setPhase("idle");
     setNote(null);
   }
@@ -177,14 +181,37 @@ export function Kitchen({
     add(id, { x: r.left + r.width / 2, y: r.top + r.height * 0.4 });
   }
 
-  async function cook(nextVariant: number) {
+  /** Reopen an old recipe from the book. It comes from this browser's saved copy, so it costs nothing. */
+  function openRecipe(d: Dish) {
     if (cooking) return;
-    if (pot.length === 0) {
+    setNote(null);
+    setDish(d);
+    setFirst(false);
+    setFromBook(true);
+    setTimeout(() => {
+      plateRef.current?.scrollIntoView({ behavior: prefersReducedMotion() ? "auto" : "smooth", block: "start" });
+    }, 60);
+  }
+
+  /** Put an old recipe's foods back in the pot and cook it: a cached dish, so no AI call. */
+  function cookAgain(d: Dish) {
+    if (cooking) return;
+    const items = parseKey(d.comboKey);
+    setPot(items);
+    setVariant(d.variant);
+    window.scrollTo({ top: 0, behavior: prefersReducedMotion() ? "auto" : "smooth" });
+    void cook(d.variant, items);
+  }
+
+  async function cook(nextVariant: number, items: PotItem[] = pot) {
+    if (cooking) return;
+    if (items.length === 0) {
       setNote("The pot's empty. Tap something on the shelves.");
       return;
     }
     setNote(null);
     setDish(null);
+    setFromBook(false);
     setPhase("cooking");
     const stopSizzle = sfx.sizzle();
     const started = Date.now();
@@ -192,7 +219,7 @@ export function Kitchen({
       const res = await fetch("/api/craft/cook", {
         method: "POST",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ ingredients: pot.map((p) => (p.qty > 1 ? `${p.id}:${p.qty}` : p.id)), variant: nextVariant, playerId }),
+        body: JSON.stringify({ ingredients: items.map((p) => (p.qty > 1 ? `${p.id}:${p.qty}` : p.id)), variant: nextVariant, playerId }),
       });
       const data = (await res.json()) as CookResponse;
       const left = MIN_COOK_MS - (Date.now() - started);
@@ -224,6 +251,9 @@ export function Kitchen({
       setNote("The kitchen didn't answer. Try again in a moment.");
     }
   }
+
+  // Ambient fire sound lives as long as the kitchen is on screen.
+  useEffect(() => enterKitchen(), []);
 
   // Escape empties the pot: a keyboard-friendly reset.
   const sweepRef = useRef(sweep);
@@ -322,9 +352,7 @@ export function Kitchen({
             Empty pot
           </button>
         </div>
-        <button type="button" className="simmer-sound" aria-pressed={soundOn} onClick={() => { setSoundOn(!soundOn); if (!soundOn) setTimeout(() => sfx.plop(), 0); }}>
-          Sound: {soundOn ? "on" : "off"}
-        </button>
+        <SoundMeter />
       </div>
 
       <section aria-labelledby="pantry-h" className="simmer-pantry">
@@ -375,11 +403,13 @@ export function Kitchen({
             canReroll={!cooking}
             rerollLabel={`Another dish (${variant} of ${MAX_VARIANTS})`}
             onReroll={() => cook((variant % MAX_VARIANTS) + 1)}
+            shared={fromBook}
+            onCookAgain={fromBook ? () => cookAgain(dish) : undefined}
           />
         )}
       </div>
 
-      <Journal journal={journal} />
+      <Journal journal={journal} onOpen={openRecipe} openId={fromBook ? dish?.id : undefined} />
 
       <div className="simmer-creditarea">{credit}</div>
 

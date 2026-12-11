@@ -3,45 +3,62 @@ import type { Grade } from "./types";
 
 /*
  * Simmer's sound, synthesized with the Web Audio API: no samples, no
- * dependency. It is OFF until the player turns it on (the choice is kept in
- * localStorage), and the AudioContext is only created from a click or key
- * press, which is what browsers require anyway.
+ * dependency. Volume starts at 0 (silent) and is kept in localStorage. Browsers
+ * only let audio play after a click or key press, so the context wakes on the
+ * player's first interaction. Sound effects and the ambient fire share one
+ * master volume.
  */
 
-const KEY = "simmer-sound";
+const KEY = "simmer-volume";
 const listeners = new Set<() => void>();
-let on = false;
+let volume = 0;
+let lastAudible = 0.6;
 let ctx: AudioContext | null = null;
 let master: GainNode | null = null;
 
 if (typeof window !== "undefined") {
   try {
-    on = window.localStorage.getItem(KEY) === "on";
+    const v = Number(window.localStorage.getItem(KEY));
+    if (Number.isFinite(v) && v > 0) volume = Math.min(1, v);
   } catch {
-    /* storage blocked: stay off */
+    /* storage blocked: stay silent */
   }
+  if (volume > 0) lastAudible = volume;
 }
 
-export function setSoundOn(next: boolean) {
-  on = next;
+/** Volume 0..1. Squared so the slider feels even to the ear. */
+export function setVolume(next: number) {
+  volume = Math.max(0, Math.min(1, next));
+  if (volume > 0) lastAudible = volume;
   try {
-    window.localStorage.setItem(KEY, next ? "on" : "off");
+    window.localStorage.setItem(KEY, String(volume));
   } catch {
     /* ignore */
   }
-  if (next) void audio()?.resume();
+  if (volume > 0) {
+    audio();
+    startAmbient();
+  } else {
+    stopAmbient();
+  }
+  if (master && ctx) master.gain.setTargetAtTime(volume * volume, ctx.currentTime, 0.03);
   listeners.forEach((l) => l());
 }
 
-/** Reactive on/off flag for the toggle button. Server render is always "off". */
-export function useSoundOn() {
+/** Mute, or bring back the last volume the player had. */
+export function toggleMute() {
+  setVolume(volume > 0 ? 0 : lastAudible);
+}
+
+/** Reactive volume for the meter. The server render is always silent. */
+export function useVolume() {
   return useSyncExternalStore(
     (cb) => {
       listeners.add(cb);
       return () => listeners.delete(cb);
     },
-    () => on,
-    () => false,
+    () => volume,
+    () => 0,
   );
 }
 
@@ -52,11 +69,131 @@ function audio(): AudioContext | null {
     if (!Ctor) return null;
     ctx = new Ctor();
     master = ctx.createGain();
-    master.gain.value = 0.5;
+    master.gain.value = volume * volume;
     master.connect(ctx.destination);
+    document.addEventListener("visibilitychange", () => {
+      if (!ctx) return;
+      if (document.hidden) void ctx.suspend();
+      else if (volume > 0) void ctx.resume();
+    });
   }
-  if (ctx.state === "suspended") void ctx.resume();
+  if (ctx.state === "suspended" && volume > 0 && !document.hidden) void ctx.resume();
   return ctx;
+}
+
+/*
+ * Ambient: a low fire rumble, random crackle pops and a faint draught. Starts
+ * when the Kitchen mounts (it stays suspended until the first click or key
+ * press) and stops when the player leaves or turns the volume to 0.
+ */
+let ambient: { stop: () => void } | null = null;
+
+export function startAmbient() {
+  if (ambient || volume <= 0 || typeof window === "undefined") return;
+  const c = audio();
+  if (!c || !master) return;
+  const out = c.createGain();
+  out.gain.setValueAtTime(0.0001, c.currentTime);
+  out.gain.exponentialRampToValueAtTime(0.5, c.currentTime + 1.5);
+  out.connect(master);
+
+  // rumble: looped noise through a low-pass, swelling slowly
+  const rumble = c.createBufferSource();
+  rumble.buffer = noiseBuffer(c, 4);
+  rumble.loop = true;
+  const low = c.createBiquadFilter();
+  low.type = "lowpass";
+  low.frequency.value = 240;
+  const rumbleGain = c.createGain();
+  rumbleGain.gain.value = 0.22;
+  const swell = c.createOscillator();
+  const swellGain = c.createGain();
+  swell.frequency.value = 0.18;
+  swellGain.gain.value = 0.06;
+  swell.connect(swellGain).connect(rumbleGain.gain);
+  rumble.connect(low).connect(rumbleGain).connect(out);
+
+  // draught: very quiet band-passed noise drifting in and out
+  const wind = c.createBufferSource();
+  wind.buffer = noiseBuffer(c, 4);
+  wind.loop = true;
+  const band = c.createBiquadFilter();
+  band.type = "bandpass";
+  band.frequency.value = 520;
+  band.Q.value = 0.8;
+  const windGain = c.createGain();
+  windGain.gain.value = 0.025;
+  const drift = c.createOscillator();
+  const driftGain = c.createGain();
+  drift.frequency.value = 0.07;
+  driftGain.gain.value = 0.02;
+  drift.connect(driftGain).connect(windGain.gain);
+  wind.connect(band).connect(windGain).connect(out);
+
+  const t = c.currentTime;
+  rumble.start(t);
+  swell.start(t);
+  wind.start(t);
+  drift.start(t);
+
+  // crackle: short bright noise pops at irregular gaps
+  let timer = 0;
+  const pop = () => {
+    if (c.state === "running") {
+      const src = c.createBufferSource();
+      src.buffer = noiseBuffer(c, 0.05);
+      const hp = c.createBiquadFilter();
+      hp.type = "highpass";
+      hp.frequency.value = 1400 + Math.random() * 2400;
+      const g = c.createGain();
+      const at = c.currentTime;
+      const peak = 0.04 + Math.random() * 0.2;
+      g.gain.setValueAtTime(peak, at);
+      g.gain.exponentialRampToValueAtTime(0.0001, at + 0.012 + Math.random() * 0.03);
+      src.connect(hp).connect(g).connect(out);
+      src.start(at);
+    }
+    timer = window.setTimeout(pop, 70 + Math.random() * Math.random() * 900);
+  };
+  pop();
+
+  ambient = {
+    stop() {
+      window.clearTimeout(timer);
+      const n = c.currentTime;
+      out.gain.cancelScheduledValues(n);
+      out.gain.setValueAtTime(Math.max(out.gain.value, 0.0001), n);
+      out.gain.exponentialRampToValueAtTime(0.0001, n + 0.4);
+      for (const node of [rumble, wind, swell, drift]) node.stop(n + 0.45);
+    },
+  };
+}
+
+/**
+ * Call when the Kitchen mounts. Starts the ambience if the player left the
+ * volume up, wakes the context on their first click or key press, and returns
+ * a cleanup that silences everything when they leave the page.
+ */
+export function enterKitchen() {
+  startAmbient();
+  const wake = () => {
+    if (volume > 0) {
+      audio();
+      startAmbient();
+    }
+  };
+  window.addEventListener("pointerdown", wake);
+  window.addEventListener("keydown", wake);
+  return () => {
+    window.removeEventListener("pointerdown", wake);
+    window.removeEventListener("keydown", wake);
+    stopAmbient();
+  };
+}
+
+export function stopAmbient() {
+  ambient?.stop();
+  ambient = null;
 }
 
 function noiseBuffer(c: AudioContext, seconds: number) {
@@ -86,7 +223,7 @@ const NOTE = { C5: 523.25, E5: 659.25, G5: 783.99, C6: 1046.5, E6: 1318.5 };
 export const sfx = {
   /** Food landing in the broth. `delay` lines it up with the flight. */
   plop(delay = 0) {
-    if (!on) return;
+    if (volume <= 0) return;
     const c = audio();
     if (!c) return;
     const t = c.currentTime + delay;
@@ -96,7 +233,7 @@ export const sfx = {
 
   /** Soft click for taking food out or emptying the pot. */
   tick() {
-    if (!on) return;
+    if (volume <= 0) return;
     const c = audio();
     if (!c) return;
     blip(c, c.currentTime, 340, 220, 0.07, 0.14, "triangle");
@@ -104,7 +241,7 @@ export const sfx = {
 
   /** Simmering hiss while cooking. Returns a function that fades it out. */
   sizzle() {
-    if (!on) return () => {};
+    if (volume <= 0) return () => {};
     const c = audio();
     if (!c) return () => {};
     const src = c.createBufferSource();
@@ -139,7 +276,7 @@ export const sfx = {
 
   /** The reveal: a brighter run for a better grade, a low thud for a disaster. */
   chime(grade: Grade, special = false) {
-    if (!on) return;
+    if (volume <= 0) return;
     const c = audio();
     if (!c) return;
     const t = c.currentTime + 0.35;

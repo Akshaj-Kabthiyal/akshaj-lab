@@ -236,17 +236,62 @@
 }
 
 .simmer-sound {
-  display: block;
-  margin: 0.6rem auto 0;
-  padding: 0.25rem 0.75rem;
-  border-radius: 999px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.6rem;
+  margin: 0.75rem auto 0;
   color: var(--flour-dim);
-  font-size: 0.8125rem;
+}
+.simmer-sound-btn {
+  display: grid;
+  place-items: center;
+  width: 2.5rem;
+  height: 2.5rem;
+  border-radius: 50%;
+  color: inherit;
   transition: color 0.15s;
 }
-.simmer-sound:hover,
-.simmer-sound[aria-pressed="true"] {
+.simmer-sound-btn:hover,
+.simmer-sound:focus-within .simmer-sound-btn {
   color: var(--flour);
+}
+/* Rising bars, like a signal meter; the range input is laid transparently over them. */
+.simmer-meter {
+  position: relative;
+  display: flex;
+  align-items: flex-end;
+  gap: 4px;
+  width: 8.5rem;
+  height: 1.6rem;
+  border-radius: 0.4rem;
+}
+.simmer-meter i {
+  flex: 1;
+  border-radius: 2px;
+  background: rgba(243, 230, 200, 0.18);
+  transition:
+    background-color 0.15s,
+    transform 0.15s;
+}
+.simmer-meter i[data-on] {
+  background: var(--turmeric, #e3b33f);
+}
+.simmer-meter:hover i[data-on] {
+  transform: scaleY(1.06);
+}
+.simmer-meter input {
+  position: absolute;
+  inset: -0.4rem -0.2rem;
+  width: calc(100% + 0.4rem);
+  height: calc(100% + 0.8rem);
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+.simmer-meter:has(input:focus-visible) {
+  outline: 2px solid var(--flour);
+  outline-offset: 4px;
 }
 
 .simmer-incpot {
@@ -1030,11 +1075,23 @@
   list-style: none;
 }
 .simmer-journal li {
+  border-top: 2px solid var(--plank);
+}
+.simmer-journal-open {
   display: flex;
   align-items: center;
   gap: 0.9rem;
-  padding-top: 1rem;
-  border-top: 2px solid var(--plank);
+  width: 100%;
+  min-height: 3rem;
+  padding: 1rem 0.5rem 0.5rem;
+  text-align: left;
+  color: inherit;
+  border-radius: 0.5rem;
+  transition: background 0.2s;
+}
+.simmer-journal-open:hover,
+.simmer-journal-open[aria-pressed="true"] {
+  background: rgba(243, 230, 200, 0.07);
 }
 .simmer-thumb {
   flex: none;
