@@ -1,10 +1,11 @@
 import type { Metadata } from "next";
-import { Unbounded, Instrument_Serif } from "next/font/google";
+import { Unbounded, Instrument_Serif, Instrument_Sans } from "next/font/google";
 import "./globals.css";
 import { SiteHeader } from "@/components/SiteHeader";
 import { SiteFooter } from "@/components/SiteFooter";
 
 const unbounded = Unbounded({ variable: "--font-unbounded", subsets: ["latin"] });
+const instrumentSans = Instrument_Sans({ variable: "--font-instrument-sans", subsets: ["latin"] });
 const instrument = Instrument_Serif({ variable: "--font-instrument", subsets: ["latin"], weight: "400" });
 
 export const metadata: Metadata = {
@@ -14,7 +15,7 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" className={`${unbounded.variable} ${instrument.variable} h-full antialiased`}>
+    <html lang="en" className={`${unbounded.variable} ${instrument.variable} ${instrumentSans.variable} h-full antialiased`}>
       <body className="min-h-full flex flex-col">
         <a
           href="#main"

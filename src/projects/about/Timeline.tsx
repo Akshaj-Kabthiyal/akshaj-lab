@@ -76,7 +76,7 @@ export function Timeline({ entries }: Props) {
                 </button>
                 {/* Wide screens: every bar is labelled. */}
                 <span
-                  className={`pointer-events-none absolute hidden whitespace-nowrap text-[0.9375rem] leading-6 sm:block ${
+                  className={`pointer-events-none absolute hidden whitespace-nowrap text-sm leading-6 sm:block ${
                     active ? "text-foreground" : "text-muted"
                   }`}
                   style={{
@@ -113,7 +113,7 @@ export function Timeline({ entries }: Props) {
             </span>
           ))}
         </div>
-        <p className="mt-3 flex gap-5 text-base text-muted">
+        <p className="mt-3 flex gap-5 text-sm text-muted">
           <span><span className="mr-2 inline-block size-2.5 rounded-full bg-accent" />Work</span>
           <span><span className="mr-2 inline-block size-2.5 rounded-full bg-muted" />Education</span>
         </p>
@@ -140,13 +140,13 @@ export function Timeline({ entries }: Props) {
                 <span className={`font-display text-xs font-semibold ${open ? "" : "text-muted"}`}>{e.range}</span>
                 <span>
                   <span className="block font-display text-lg font-bold">{e.title}</span>
-                  <span className={`block ${open ? "text-background/75" : "text-muted"}`}>{e.org}</span>
+                  <span className={`block font-medium ${open ? "text-background/85" : "text-muted"}`}>{e.org}</span>
                 </span>
               </button>
               {open && (e.details?.length || dur) && (
                 <div className="grid gap-1 px-3 pb-5 sm:grid-cols-[14rem_1fr] sm:gap-6">
                   <span className="hidden sm:block" />
-                  <ul className="space-y-1 text-background/80">
+                  <ul className="space-y-1.5 text-background/80">
                     {dur && <li>About {dur}.</li>}
                     {e.details?.map((d) => <li key={d}>{d}</li>)}
                   </ul>

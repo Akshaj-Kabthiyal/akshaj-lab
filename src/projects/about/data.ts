@@ -18,23 +18,6 @@ export type TimelineEntry = {
   details?: string[];
 };
 
-export type Interest = {
-  name: string;
-  /** Set only for experiments that already have a route. */
-  href?: string;
-  /**
-   * One line on the idea, in Akshaj's own words.
-   * TODO: Akshaj to supply. Left unset so no unapproved copy is shown.
-   * (Draft wording from the mockup, not yet approved: fog "Explore the city to
-   * uncover it."; ratings "Rate the parts of the city you know."; radius "See
-   * what sits within reach of any point."; moving "The real cost of a move,
-   * worked out."; recipe "Combine ingredients and see what they make.")
-   */
-  line?: string;
-  /** Plain status so unfinished ideas read as intentional. */
-  status: "Coming soon" | "Idea";
-};
-
 export const profile = {
   name: "Akshaj Kabthiyal",
   location: "Bengaluru, India",
@@ -52,14 +35,6 @@ export const timeline: TimelineEntry[] = [
   { title: "MS Business Analytics", org: "Clark University, USA", range: "Aug 2023 – Dec 2024", from: [2023, 8], to: [2024, 12], kind: "education", details: ["Graduate Teaching Assistant, Aug – Dec 2024.", "Presented research at the NEDSI 2024 and DSI 2024 conferences.", "Finalist, Clark University Analytics Competition."] },
   { title: "Business Analyst", org: "Evolve Consultants", range: "Jun 2022 – Jul 2023", from: [2022, 6], to: [2023, 7], kind: "work" },
   { title: "B.Tech Computer Science", org: "Delhi Technological University", range: "2018 – 2022", from: [2018, 8], to: [2022, 6], kind: "education", details: ["Published research: Stock Prediction using Gaussian Process Regression, IEEE (2022)."] },
-];
-
-export const interests: Interest[] = [
-  { name: "Bengaluru fog-of-war map", href: "/fog", status: "Coming soon" },
-  { name: "Neighbourhood ratings", status: "Idea" },
-  { name: "City radius", status: "Idea" },
-  { name: "Moving economics", status: "Idea" },
-  { name: "Recipe combiner", href: "/craft", status: "Coming soon" },
 ];
 
 export const contact = {

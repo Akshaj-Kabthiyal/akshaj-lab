@@ -18,14 +18,17 @@
   --color-surface: var(--surface);
   --font-display: var(--font-unbounded), system-ui, sans-serif;
   --font-serif: var(--font-instrument), Georgia, serif;
+  --font-text: var(--font-instrument-sans), system-ui, sans-serif;
 }
 
 body {
   background: var(--background);
   color: var(--foreground);
-  font-family: var(--font-serif);
-  font-size: 1.25rem;
-  line-height: 1.5;
+  /* Text role: sturdy sans for everything small. Light-on-dark gets a touch more leading. */
+  font-family: var(--font-text);
+  font-size: 1.0625rem;
+  line-height: 1.6;
+  font-variant-numeric: lining-nums;
 }
 
 h1,
@@ -33,6 +36,12 @@ h2,
 h3 {
   font-family: var(--font-display);
   letter-spacing: -0.02em;
+  text-wrap: balance;
+}
+
+p,
+li {
+  text-wrap: pretty;
 }
 
 /* Visible keyboard focus everywhere. */
