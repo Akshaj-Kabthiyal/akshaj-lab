@@ -1,10 +1,10 @@
 import { EFFECT_INFO } from "./effects";
-import { EFFECT_PIGMENT } from "./kolamData";
+import { EFFECT_COLOR } from "./palette";
 import type { Dish } from "./types";
 
-const pig = (id: keyof typeof EFFECT_PIGMENT) => ({ "--pig": `var(--${EFFECT_PIGMENT[id]})` }) as React.CSSProperties;
+const pig = (id: keyof typeof EFFECT_COLOR) => ({ "--pig": EFFECT_COLOR[id] }) as React.CSSProperties;
 
-/** The dish, printed straight on the floor: no card, no box. */
+/** The dish as a recipe card pinned up in the cottage. */
 export function DishCard({
   dish,
   firstDiscovery,

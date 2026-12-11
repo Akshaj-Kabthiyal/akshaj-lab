@@ -1,18 +1,16 @@
 import { Kitchen } from "./Kitchen";
-import { PowderDefs } from "./Kolam";
 import "./simmer.css";
 
 export function Craft() {
   return (
     <div className="simmer">
-      <PowderDefs />
       <Kitchen
         title={
           <>
-            <h1>Simmer</h1>
+            <h1>The Cottage Kitchen</h1>
             <p>
-              Put up to five foods in the pot and see which real dish comes out, and how healthy it is. Every pot is
-              cooked once and remembered, so the same foods always make the same dish.
+              Pull up a stool by the fire. Drop up to five foods in the pot and see which real dish comes out, and how
+              healthy it is. Every pot is cooked once and remembered, so the same foods always make the same dish.
             </p>
             <p className="simmer-credit">
               Mechanics borrowed from{" "}

@@ -4,8 +4,8 @@ import { useEffect, useRef, useState } from "react";
 import { DishCard } from "./DishCard";
 import { INGREDIENTS, INGREDIENT_BY_ID, MAX_POT, MAX_VARIANTS } from "./ingredients";
 import { Journal } from "./Journal";
-import { Kolam, type KolamPhase } from "./Kolam";
-import { CATEGORY_PIGMENT } from "./kolamData";
+import { Hearth, type HearthPhase } from "./Hearth";
+import { CATEGORY_COLOR } from "./palette";
 import { usePlayer } from "./usePlayer";
 import type { CookResponse, Dish } from "./types";
 
@@ -14,8 +14,7 @@ const MIN_COOK_MS = 1900;
 
 const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
 const prefersReducedMotion = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-const pigment = (category: keyof typeof CATEGORY_PIGMENT) =>
-  ({ "--pig": `var(--${CATEGORY_PIGMENT[category]})` }) as React.CSSProperties;
+const pigment = (category: keyof typeof CATEGORY_COLOR) => ({ "--pig": CATEGORY_COLOR[category] }) as React.CSSProperties;
 
 type Drag = { id: string; x: number; y: number };
 
@@ -25,7 +24,7 @@ export function Kitchen({ title }: { title: React.ReactNode }) {
   const [dish, setDish] = useState<Dish | null>(null);
   const [first, setFirst] = useState(false);
   const [variant, setVariant] = useState(1);
-  const [phase, setPhase] = useState<KolamPhase>("idle");
+  const [phase, setPhase] = useState<HearthPhase>("idle");
   const [note, setNote] = useState<string | null>(null);
   const [drag, setDrag] = useState<Drag | null>(null);
   const [over, setOver] = useState(false);
@@ -80,7 +79,7 @@ export function Kitchen({ title }: { title: React.ReactNode }) {
       return;
     }
     if (pot.length >= MAX_POT) {
-      setNote("The pot is full. Tap a food in the pot to take it out, or sweep it clean.");
+      setNote("The pot is full. Tap a food in the pot to take it out, or empty the pot.");
       return;
     }
     setPot([...pot, id]);
@@ -161,7 +160,7 @@ export function Kitchen({ title }: { title: React.ReactNode }) {
       setFirst(data.firstDiscovery);
       setVariant(nextVariant);
       remember(data.dish);
-      setPhase("set");
+      setPhase("done");
       // On a phone the plate lands below the pantry: bring it into view.
       setTimeout(() => {
         const el = plateRef.current;
@@ -177,7 +176,7 @@ export function Kitchen({ title }: { title: React.ReactNode }) {
     }
   }
 
-  // Escape sweeps the pot: a keyboard-friendly reset.
+  // Escape empties the pot: a keyboard-friendly reset.
   const sweepRef = useRef(sweep);
   useEffect(() => {
     sweepRef.current = sweep;
@@ -193,7 +192,7 @@ export function Kitchen({ title }: { title: React.ReactNode }) {
   const cookLabel = cooking
     ? "Simmering…"
     : pot.length === 0
-      ? "Add a food to cook"
+      ? "Add food to cook"
       : `Cook ${pot.length} ${pot.length === 1 ? "food" : "foods"}`;
 
   return (
@@ -202,17 +201,16 @@ export function Kitchen({ title }: { title: React.ReactNode }) {
 
       <div className="simmer-potcol">
         <div ref={potRef} className="simmer-pot" data-over={over || undefined}>
-          <Kolam
+          <Hearth
             ids={pot}
-            variant={dish?.variant ?? variant}
             phase={phase}
             emoji={dish?.emoji}
-            firstDiscovery={phase === "set" && first}
-            chefsTouch={phase === "set" && !!dish?.stats.chefsTouch}
+            firstDiscovery={phase === "done" && first}
+            chefsTouch={phase === "done" && !!dish?.stats.chefsTouch}
             bloomKey={dish?.id}
-            label={pot.length ? `Pot with ${pot.length} of ${MAX_POT} foods` : "Empty pot"}
+            label={pot.length ? `Cooking pot with ${pot.length} of ${MAX_POT} foods` : "Empty cooking pot over the fire"}
           />
-          {pot.length === 0 && <p className="simmer-pot-hint">Drop a food here</p>}
+          {pot.length === 0 && <p className="simmer-pot-hint">Drop food in the pot</p>}
         </div>
 
         <ul className="simmer-incpot" aria-label="In the pot">
@@ -245,13 +243,13 @@ export function Kitchen({ title }: { title: React.ReactNode }) {
             {cookLabel}
           </button>
           <button type="button" className="simmer-sweep" onClick={sweep} disabled={pot.length === 0 || cooking}>
-            Sweep
+            Empty pot
           </button>
         </div>
       </div>
 
       <section aria-labelledby="pantry-h" className="simmer-pantry">
-        <h2 id="pantry-h">Pantry</h2>
+        <h2 id="pantry-h">The pantry shelves</h2>
         <p className="simmer-hint">Drag a food into the pot, or tap it.</p>
         <ul className="simmer-pinches">
           {INGREDIENTS.map((ing, i) => {
