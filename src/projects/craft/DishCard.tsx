@@ -1,8 +1,25 @@
+"use client";
+
+import { useState } from "react";
+import { motion, type Variants } from "motion/react";
+import { spring } from "./motion";
 import { EFFECT_INFO } from "./effects";
 import { EFFECT_COLOR } from "./palette";
 import { ingredientLines, recipeFileName, recipeText } from "./measures";
+import { dishSlug } from "./share";
+import { renderShareCard } from "./shareCard";
 import type { Dish } from "./types";
 import { useUnits } from "./useUnits";
+
+/** The card settles in, then its sections follow one after another. */
+const card: Variants = {
+  hidden: { opacity: 0, y: 28, scale: 0.97 },
+  show: { opacity: 1, y: 0, scale: 1, transition: { ...spring.soft, delayChildren: 0.2, staggerChildren: 0.06 } },
+};
+const part: Variants = {
+  hidden: { opacity: 0, y: 10 },
+  show: { opacity: 1, y: 0, transition: spring.snappy },
+};
 
 const pig = (id: keyof typeof EFFECT_COLOR) => ({ "--pig": EFFECT_COLOR[id] }) as React.CSSProperties;
 
@@ -10,34 +27,66 @@ const pig = (id: keyof typeof EFFECT_COLOR) => ({ "--pig": EFFECT_COLOR[id] }) a
 export function DishCard({
   dish,
   firstDiscovery,
-  canReroll,
-  rerollLabel,
+  canReroll = false,
+  rerollLabel = "",
   onReroll,
+  shared = false,
 }: {
   dish: Dish;
   firstDiscovery: boolean;
-  canReroll: boolean;
-  rerollLabel: string;
-  onReroll: () => void;
+  canReroll?: boolean;
+  rerollLabel?: string;
+  onReroll?: () => void;
+  /** A card opened from a share link: no reroll. */
+  shared?: boolean;
 }) {
   const { stats } = dish;
   const { units, setUnits } = useUnits();
+  const [shareNote, setShareNote] = useState("");
 
-  function download() {
-    const blob = new Blob([recipeText(dish, units)], { type: "text/plain;charset=utf-8" });
+  function save(blob: Blob, name: string) {
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
     a.href = url;
-    a.download = recipeFileName(dish);
+    a.download = name;
     document.body.appendChild(a);
     a.click();
     a.remove();
     URL.revokeObjectURL(url);
   }
 
+  /** Phones get the share sheet with the picture; desktops get the picture saved and the link copied. */
+  async function share() {
+    const link = `${location.origin}/craft/d/${dishSlug(dish.comboKey, dish.variant)}`;
+    const text = `I cooked ${dish.name} in Simmer. Cook your own:`;
+    setShareNote("");
+    try {
+      const png = await renderShareCard(dish, units, firstDiscovery);
+      const file = new File([png], `${recipeFileName(dish).replace(/\.txt$/, "")}.png`, { type: "image/png" });
+      if (navigator.canShare?.({ files: [file] })) {
+        await navigator.share({ files: [file], text, url: link });
+        return;
+      }
+      if (navigator.share) {
+        await navigator.share({ text, url: link });
+        return;
+      }
+      save(png, file.name);
+      await navigator.clipboard?.writeText(link).catch(() => {});
+      setShareNote("Picture saved. Link copied.");
+    } catch (err) {
+      if (err instanceof DOMException && err.name === "AbortError") return;
+      setShareNote("Couldn't share that. Try again.");
+    }
+  }
+
+  function download() {
+    save(new Blob([recipeText(dish, units)], { type: "text/plain;charset=utf-8" }), recipeFileName(dish));
+  }
+
   return (
-    <article aria-labelledby="dish-h" className="simmer-plate">
-      <div className="simmer-plate-head">
+    <motion.article aria-labelledby="dish-h" className="simmer-plate" variants={card} initial="hidden" animate="show">
+      <motion.div className="simmer-plate-head" variants={part}>
         <div>
           <h2 id="dish-h" className="simmer-dish-name">
             {dish.name}
@@ -53,19 +102,21 @@ export function DishCard({
           <span className="sr-only">Health grade </span>
           {stats.grade}
         </div>
-      </div>
+      </motion.div>
 
       {(firstDiscovery || stats.chefsTouch) && (
-        <p className="simmer-badges">
+        <motion.p className="simmer-badges" variants={part}>
           {firstDiscovery && <span>First discovery</span>}
           {stats.chefsTouch && <span>Chef&apos;s Touch</span>}
-        </p>
+        </motion.p>
       )}
 
-      <p className="simmer-flavor">{dish.flavor}</p>
+      <motion.p className="simmer-flavor" variants={part}>
+        {dish.flavor}
+      </motion.p>
 
       {stats.effects.length > 0 && (
-        <ul className="simmer-effects" aria-label="Effects">
+        <motion.ul className="simmer-effects" aria-label="Effects" variants={part}>
           {stats.effects.map((e) => {
             const info = EFFECT_INFO[e.id];
             return (
@@ -80,11 +131,11 @@ export function DishCard({
               </li>
             );
           })}
-        </ul>
+        </motion.ul>
       )}
 
       {!dish.isDubious && (
-        <section aria-labelledby="ing-h" className="simmer-ings">
+        <motion.section aria-labelledby="ing-h" className="simmer-ings" variants={part}>
           <div className="simmer-ings-head">
             <h3 id="ing-h">Ingredients · serves 2</h3>
             <div className="simmer-units" role="group" aria-label="Measuring units">
@@ -104,27 +155,35 @@ export function DishCard({
               </li>
             ))}
           </ul>
-        </section>
+        </motion.section>
       )}
 
       {dish.steps.length > 0 && (
-        <ol className="simmer-steps">
+        <motion.ol className="simmer-steps" variants={part}>
           {dish.steps.map((s, i) => (
             <li key={i}>
               <span>{s}</span>
             </li>
           ))}
-        </ol>
+        </motion.ol>
       )}
 
-      <div className="simmer-card-actions">
-        <button type="button" className="simmer-again" onClick={onReroll} disabled={!canReroll}>
-          {rerollLabel}
+      <motion.div className="simmer-card-actions" variants={part}>
+        <button type="button" className="simmer-again simmer-share" onClick={share}>
+          Share this dish
         </button>
+        {!shared && onReroll && (
+          <button type="button" className="simmer-again" onClick={onReroll} disabled={!canReroll}>
+            {rerollLabel}
+          </button>
+        )}
         <button type="button" className="simmer-again" onClick={download}>
           Download recipe
         </button>
-      </div>
-    </article>
+        <p className="simmer-share-note" role="status">
+          {shareNote}
+        </p>
+      </motion.div>
+    </motion.article>
   );
 }

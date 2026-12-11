@@ -1,3 +1,7 @@
+import { useEffect } from "react";
+import { AnimatePresence, motion, useAnimationControls } from "motion/react";
+import { FoodArt } from "./art/FoodArt";
+import { spring } from "./motion";
 import { hash, type PotItem } from "./comboKey";
 import { INGREDIENT_BY_ID } from "./ingredients";
 import type { Ingredient } from "./types";
@@ -65,6 +69,7 @@ export function Hearth({
   firstDiscovery = false,
   chefsTouch = false,
   bloomKey,
+  splashKey = 0,
   label,
 }: {
   /** Foods in the pot with their portions. A bigger portion is drawn as one bigger food. */
@@ -76,6 +81,8 @@ export function Hearth({
   chefsTouch?: boolean;
   /** Changing this replays the plate-lift. */
   bloomKey?: string;
+  /** Changes each time a food lands in the pot: the pot squashes and the broth ripples. */
+  splashKey?: number;
   label: string;
 }) {
   const foods = items
@@ -85,6 +92,12 @@ export function Hearth({
   const broth = blend(foods.flatMap((f) => Array.from({ length: f.qty }, () => CATEGORY_COLOR[f.ing.category])));
   const cooking = phase === "cooking";
   const done = phase === "done";
+
+  // A landing squashes the pot a little, anchored at its base.
+  const squash = useAnimationControls();
+  useEffect(() => {
+    if (splashKey > 0) void squash.start({ scaleY: [1, 0.93, 1.02, 1], scaleX: [1, 1.03, 0.995, 1], transition: { duration: 0.42, ease: "easeOut" } });
+  }, [splashKey, squash]);
 
   return (
     <svg
@@ -203,6 +216,7 @@ export function Hearth({
         <circle className="h-hook" cx="160" cy="124" r="4" />
 
         {/* pot */}
+        <motion.g animate={squash} style={{ transformBox: "fill-box", transformOrigin: "50% 100%" }}>
         <g className="h-pot">
           <circle className="h-ear" cx="92" cy="146" r="6" />
           <circle className="h-ear" cx="228" cy="146" r="6" />
@@ -211,21 +225,50 @@ export function Hearth({
           <ellipse className="h-broth" cx="160" cy="138" rx="62" ry="11" style={{ fill: broth }} />
           <ellipse className="h-sheen" cx="160" cy="138" rx="62" ry="11" />
 
-          {foods.map(({ ing, qty }) => {
-            const s = spot(ing.id);
-            return (
-              <text
-                key={ing.id}
-                className="h-food"
-                x={s.x}
-                y={s.y}
-                data-gone={done || undefined}
-                style={{ animationDelay: `${s.delay}s`, fontSize: [24, 36, 46][qty - 1] ?? 24 }}
-              >
-                {ing.emoji}
-              </text>
-            );
-          })}
+          <AnimatePresence>
+            {!done &&
+              foods.map(({ ing, qty }, i) => {
+                const sp = spot(ing.id);
+                const size = [28, 40, 50][qty - 1] ?? 28;
+                return (
+                  <motion.g
+                    key={ing.id}
+                    style={{ transformBox: "fill-box", transformOrigin: "center" }}
+                    initial={{ opacity: 0, y: -44, scale: 0.5 }}
+                    animate={
+                      cooking
+                        ? { opacity: 1, y: [0, -3, 0, 3, 0], x: [0, 7, 0, -7, 0], rotate: [0, 12, 0, -12, 0], scale: 0.9 }
+                        : { opacity: 1, y: 0, x: 0, rotate: 0, scale: 1 }
+                    }
+                    exit={{ opacity: 0, y: 14, scale: 0.7, transition: { duration: 0.28 } }}
+                    transition={
+                      cooking
+                        ? { duration: 0.9, repeat: Infinity, ease: "easeInOut", delay: i * 0.12, scale: { duration: 0.4 } }
+                        : { ...spring.bouncy, delay: 0.26 }
+                    }
+                  >
+                    <g className="h-food" style={{ animationDelay: `${sp.delay}s` }}>
+                      <FoodArt id={ing.id} size={size} x={sp.x - size / 2} y={sp.y - size * 0.8} />
+                    </g>
+                  </motion.g>
+                );
+              })}
+          </AnimatePresence>
+
+          {splashKey > 0 && (
+            <motion.ellipse
+              key={splashKey}
+              className="h-ripple"
+              cx="160"
+              cy="138"
+              rx="56"
+              ry="9"
+              style={{ transformBox: "fill-box", transformOrigin: "center" }}
+              initial={{ scale: 0.35, opacity: 0.8 }}
+              animate={{ scale: 1.15, opacity: 0 }}
+              transition={{ duration: 0.6, ease: "easeOut" }}
+            />
+          )}
 
           {cooking &&
             BUBBLES.map((b, i) => (
@@ -236,6 +279,7 @@ export function Hearth({
           <path className="h-lip" d="M92 138 Q92 152 160 152 Q228 152 228 138" />
           <path className="h-highlight" d="M106 160 Q108 212 140 228" />
         </g>
+        </motion.g>
 
         {/* tongues licking up the sides of the pot */}
         <path className="h-flame h-flame-front" d="M116 252 C104 244 108 230 118 222 C118 234 128 236 126 226 C136 236 132 248 116 252 Z" />
@@ -257,14 +301,28 @@ export function Hearth({
               <circle cx="186" cy="124" r="18" />
             </g>
             {emoji && (
-              <g className="h-plate">
+              <motion.g
+                className="h-plate"
+                style={{ transformBox: "fill-box", transformOrigin: "center" }}
+                initial={{ opacity: 0, y: 60, scale: 0.5 }}
+                animate={{ opacity: 1, y: 0, scale: 1 }}
+                transition={{ ...spring.soft, delay: 0.15 }}
+              >
                 <ellipse className="h-plate-shadow" cx="160" cy="98" rx="42" ry="9" />
                 <ellipse className="h-plate-rim" cx="160" cy="94" rx="40" ry="10" />
                 <ellipse className="h-plate-face" cx="160" cy="93" rx="30" ry="7" />
-                <text className="h-dish" x="160" y="90">
+                <motion.text
+                  className="h-dish"
+                  x="160"
+                  y="90"
+                  style={{ transformBox: "fill-box", transformOrigin: "center" }}
+                  initial={{ scale: 0 }}
+                  animate={{ scale: [0, 1.2, 1] }}
+                  transition={{ duration: 0.45, delay: 0.5, times: [0, 0.6, 1], ease: "easeOut" }}
+                >
                   {emoji}
-                </text>
-              </g>
+                </motion.text>
+              </motion.g>
             )}
             {(firstDiscovery || chefsTouch) &&
               [

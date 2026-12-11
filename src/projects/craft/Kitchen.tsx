@@ -1,6 +1,9 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { AnimatePresence, MotionConfig, motion, useMotionValue, useSpring, useTransform, useVelocity } from "motion/react";
+import { FoodArt } from "./art/FoodArt";
+import { arc, spring, type Point } from "./motion";
 import { DishCard } from "./DishCard";
 import type { PotItem } from "./comboKey";
 import { INGREDIENTS, INGREDIENT_BY_ID, MAX_POT, MAX_QTY, MAX_VARIANTS } from "./ingredients";
@@ -17,7 +20,8 @@ const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
 const prefersReducedMotion = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 const pigment = (category: keyof typeof CATEGORY_COLOR) => ({ "--pig": CATEGORY_COLOR[category] }) as React.CSSProperties;
 
-type Drag = { id: string; x: number; y: number };
+type Drag = { id: string };
+type Flyer = { key: number; id: string; from: Point; to: Point };
 
 export function Kitchen({
   title,
@@ -37,6 +41,18 @@ export function Kitchen({
   const [note, setNote] = useState<string | null>(null);
   const [drag, setDrag] = useState<Drag | null>(null);
   const [over, setOver] = useState(false);
+  const [flyers, setFlyers] = useState<Flyer[]>([]);
+  const [splashKey, setSplashKey] = useState(0);
+  const flyerKey = useRef(0);
+
+  // The drag ghost follows the pointer through motion values (no re-render per
+  // move) and tilts with horizontal speed, like a thing being carried.
+  const ghostX = useMotionValue(0);
+  const ghostY = useMotionValue(0);
+  const ghostTilt = useSpring(useTransform(useVelocity(ghostX), [-1600, 1600], [-18, 18], { clamp: true }), {
+    stiffness: 300,
+    damping: 22,
+  });
 
   const potRef = useRef<HTMLDivElement>(null);
   const plateRef = useRef<HTMLDivElement>(null);
@@ -54,29 +70,17 @@ export function Kitchen({
     return nx > 0.33 && nx < 0.76 && ny > 0.3 && ny < 0.82;
   }
 
-  /** The pinch flies from its mound into the pot (skipped when motion is reduced). */
-  function flyToPot(from: HTMLElement, emoji: string) {
+  /** The food is lobbed from `from` into the pot; when it lands the broth splashes (skipped when motion is reduced). */
+  function flyToPot(from: Point, id: string) {
     const pot = potRef.current?.getBoundingClientRect();
     if (!pot || prefersReducedMotion()) return;
-    const a = from.getBoundingClientRect();
-    const sx = a.left + a.width / 2;
-    const sy = a.top + a.height / 2;
-    const el = document.createElement("div");
-    el.className = "simmer-flyer";
-    el.textContent = emoji;
-    el.style.left = `${sx}px`;
-    el.style.top = `${sy}px`;
-    document.body.appendChild(el);
-    const dx = pot.left + pot.width * 0.54 - sx;
-    const dy = pot.top + pot.height * 0.55 - sy;
-    const anim = el.animate(
-      [
-        { transform: "translate(0, 0) scale(1)", opacity: 1 },
-        { transform: `translate(${dx}px, ${dy}px) scale(0.45)`, opacity: 0.25 },
-      ],
-      { duration: 460, easing: "cubic-bezier(0.16, 1, 0.3, 1)" },
-    );
-    anim.onfinish = () => el.remove();
+    const to = { x: pot.left + pot.width * 0.54, y: pot.top + pot.height * 0.55 };
+    setFlyers((f) => [...f, { key: ++flyerKey.current, id, from, to }]);
+  }
+
+  function landed(key: number) {
+    setFlyers((f) => f.filter((x) => x.key !== key));
+    setSplashKey((k) => k + 1);
   }
 
   function resetResult() {
@@ -90,7 +94,7 @@ export function Kitchen({
    * is already in the pot makes the portion bigger (up to MAX_QTY) instead of
    * taking another slot, so 3 garlic become one big garlic.
    */
-  function add(id: string, from?: HTMLElement) {
+  function add(id: string, from?: Point) {
     if (cooking) return;
     const have = pot.find((p) => p.id === id);
     if (have && have.qty >= MAX_QTY) {
@@ -105,7 +109,7 @@ export function Kitchen({
     }
     resetResult();
     setPot(have ? pot.map((p) => (p.id === id ? { ...p, qty: p.qty + 1 } : p)) : [...pot, { id, qty: 1 }]);
-    if (from) flyToPot(from, INGREDIENT_BY_ID.get(id)?.emoji ?? "");
+    if (from) flyToPot(from, id);
   }
 
   /** Take one portion back out; the food leaves the pot when its last portion goes. */
@@ -137,7 +141,9 @@ export function Kitchen({
       if (Math.hypot(e.clientX - p.sx, e.clientY - p.sy) < 6) return;
       p.active = true;
     }
-    setDrag({ id: p.id, x: e.clientX, y: e.clientY });
+    ghostX.set(e.clientX);
+    ghostY.set(e.clientY);
+    setDrag((d) => (d?.id === p.id ? d : { id: p.id }));
     setOver(isOverPot(e.clientX, e.clientY));
   }
 
@@ -148,7 +154,7 @@ export function Kitchen({
     suppressClick.current = true; // the click that follows a drag must not add again
     setDrag(null);
     setOver(false);
-    if (isOverPot(e.clientX, e.clientY)) add(p.id);
+    if (isOverPot(e.clientX, e.clientY)) add(p.id, { x: e.clientX, y: e.clientY });
   }
 
   function onPointerCancel() {
@@ -162,7 +168,8 @@ export function Kitchen({
       suppressClick.current = false;
       return;
     }
-    add(id, e.currentTarget);
+    const r = e.currentTarget.getBoundingClientRect();
+    add(id, { x: r.left + r.width / 2, y: r.top + r.height * 0.4 });
   }
 
   async function cook(nextVariant: number) {
@@ -230,12 +237,19 @@ export function Kitchen({
   const portions = pot.reduce((n, p) => n + p.qty, 0);
 
   return (
+    <MotionConfig reducedMotion="user">
     <div className="simmer-grid">
       <div className="simmer-title">{title}</div>
       <div className="simmer-intro">{intro}</div>
 
       <div className="simmer-potcol">
-        <div ref={potRef} className="simmer-pot" data-over={over || undefined}>
+        <motion.div
+          ref={potRef}
+          className="simmer-pot"
+          data-over={over || undefined}
+          animate={{ scale: over ? 1.03 : 1, rotate: over ? -0.8 : 0 }}
+          transition={spring.bouncy}
+        >
           <Hearth
             items={pot}
             phase={phase}
@@ -243,13 +257,14 @@ export function Kitchen({
             firstDiscovery={phase === "done" && first}
             chefsTouch={phase === "done" && !!dish?.stats.chefsTouch}
             bloomKey={dish?.id}
+            splashKey={splashKey}
             label={
               pot.length
                 ? `Cooking pot with ${pot.length} of ${MAX_POT} foods, ${portions} portions in all`
                 : "Empty cooking pot over the fire"
             }
           />
-        </div>
+        </motion.div>
 
         {pot.length === 0 && <p className="simmer-pot-hint">Your pot is empty. Tap or drag food in.</p>}
         <ul className="simmer-incpot" aria-label="In the pot" hidden={pot.length === 0}>
@@ -283,9 +298,16 @@ export function Kitchen({
         </p>
 
         <div className="simmer-cookbar">
-          <button type="button" className="simmer-cook" onClick={() => cook(1)} disabled={cooking}>
+          <motion.button
+            type="button"
+            className="simmer-cook"
+            onClick={() => cook(1)}
+            disabled={cooking}
+            whileTap={{ scale: 0.96 }}
+            transition={spring.snappy}
+          >
             {cookLabel}
-          </button>
+          </motion.button>
           <button type="button" className="simmer-sweep" onClick={sweep} disabled={pot.length === 0 || cooking}>
             Empty pot
           </button>
@@ -301,9 +323,11 @@ export function Kitchen({
             const inPot = qty > 0;
             return (
               <li key={ing.id}>
-                <button
+                <motion.button
                   type="button"
                   className="simmer-pinch"
+                  whileTap={{ scale: 0.93 }}
+                  transition={spring.snappy}
                   aria-pressed={inPot}
                   aria-label={inPot ? `${ing.name}, ${qty} in the pot. Add another` : ing.name}
                   disabled={cooking}
@@ -315,9 +339,7 @@ export function Kitchen({
                   style={{ ...pigment(ing.category), animationDelay: `${(i % 7) * -0.8}s` }}
                 >
                   <span className="simmer-mound">
-                    <span className="simmer-food" aria-hidden>
-                      {ing.emoji}
-                    </span>
+                    <FoodArt id={ing.id} className="simmer-food" />
                     {qty > 0 && (
                       <span className="simmer-qty" aria-hidden>
                         ×{qty}
@@ -325,7 +347,7 @@ export function Kitchen({
                     )}
                   </span>
                   <span className="simmer-pinch-name">{ing.name}</span>
-                </button>
+                </motion.button>
               </li>
             );
           })}
@@ -348,11 +370,41 @@ export function Kitchen({
 
       <div className="simmer-creditarea">{credit}</div>
 
-      {drag && (
-        <div className="simmer-ghost" style={{ left: drag.x, top: drag.y }} aria-hidden>
-          {INGREDIENT_BY_ID.get(drag.id)?.emoji}
-        </div>
-      )}
+      <AnimatePresence>
+        {drag && (
+          <motion.div
+            key="ghost"
+            className="simmer-ghost"
+            style={{ x: ghostX, y: ghostY, rotate: ghostTilt }}
+            initial={{ scale: 0.8, opacity: 0 }}
+            animate={{ scale: over ? 1.2 : 1, opacity: 1 }}
+            exit={{ scale: 0.6, opacity: 0, transition: { duration: 0.12 } }}
+            transition={spring.snappy}
+            aria-hidden
+          >
+            <FoodArt id={drag.id} size={56} />
+          </motion.div>
+        )}
+      </AnimatePresence>
+
+      {flyers.map((f) => {
+        const near = Math.hypot(f.to.x - f.from.x, f.to.y - f.from.y) < 160;
+        return (
+          <motion.div
+            key={f.key}
+            className="simmer-flyer"
+            style={{ left: f.from.x, top: f.from.y }}
+            initial={{ x: 0, y: 0, scale: 1, rotate: 0, opacity: 1 }}
+            animate={{ ...arc(f.from, f.to, near ? 36 : 80), scale: [1, 1.1, 0.5], rotate: [0, 90, 200], opacity: [1, 1, 0.9] }}
+            transition={{ duration: near ? 0.26 : 0.42, times: [0, 0.5, 1], ease: ["easeOut", "easeIn"] }}
+            onAnimationComplete={() => landed(f.key)}
+            aria-hidden
+          >
+            <FoodArt id={f.id} size={44} />
+          </motion.div>
+        );
+      })}
     </div>
+    </MotionConfig>
   );
 }

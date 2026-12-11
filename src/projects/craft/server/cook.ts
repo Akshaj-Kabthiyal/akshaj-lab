@@ -9,7 +9,7 @@ import { DISH_SCHEMA, PROMPT_VERSION, SYSTEM_PROMPT } from "./prompt";
 
 const MODEL = "claude-haiku-5-5";
 
-type DishRow = {
+export type DishRow = {
   id: string;
   combo_key: string;
   variant: number;
@@ -92,7 +92,7 @@ async function generate(items: PotItem[], variant: number): Promise<Draft | "err
   }
 }
 
-function toDish(row: DishRow): Dish {
+export function toDish(row: DishRow): Dish {
   const items = parseKey(row.combo_key);
   return {
     id: row.id,
