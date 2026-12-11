@@ -7,9 +7,10 @@ import { arc, spring, type Point } from "./motion";
 import { SoundMeter } from "./SoundMeter";
 import { enterKitchen, sfx } from "./sound";
 import { DishCard } from "./DishCard";
-import { parseKey, type PotItem } from "./comboKey";
+import { comboKey, type PotItem } from "./comboKey";
 import { INGREDIENTS, INGREDIENT_BY_ID, MAX_POT, MAX_QTY, MAX_VARIANTS } from "./ingredients";
 import { Journal } from "./Journal";
+import { RecipeDialog } from "./RecipeDialog";
 import { Hearth, type HearthPhase } from "./Hearth";
 import { CATEGORY_COLOR } from "./palette";
 import { usePlayer } from "./usePlayer";
@@ -17,6 +18,8 @@ import type { CookResponse, Dish } from "./types";
 
 /** A cook never feels instant: the swirl always gets this long, even on a cache hit. */
 const MIN_COOK_MS = 1900;
+/** A dish already in your recipe book gets a short swirl: the ceremony is for discoveries. */
+const KNOWN_COOK_MS = 700;
 
 const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
 const prefersReducedMotion = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -34,7 +37,7 @@ export function Kitchen({
   intro: React.ReactNode;
   credit: React.ReactNode;
 }) {
-  const { playerId, journal, remember } = usePlayer();
+  const { playerId, journal, remember, forget } = usePlayer();
   const [pot, setPot] = useState<PotItem[]>([]);
   const [dish, setDish] = useState<Dish | null>(null);
   const [first, setFirst] = useState(false);
@@ -42,11 +45,17 @@ export function Kitchen({
   const [fromBook, setFromBook] = useState(false);
   const [variant, setVariant] = useState(1);
   const [phase, setPhase] = useState<HearthPhase>("idle");
+  const [introOpen, setIntroOpen] = useState(false);
+  /** The pot as it was before Empty pot / Escape, so a slip can be taken back. */
+  const [swept, setSwept] = useState<PotItem[] | null>(null);
   const [note, setNote] = useState<string | null>(null);
   const [drag, setDrag] = useState<Drag | null>(null);
   const [over, setOver] = useState(false);
   const [flyers, setFlyers] = useState<Flyer[]>([]);
   const [splashKey, setSplashKey] = useState(0);
+  const [tipKey, setTipKey] = useState(0);
+  const [emptying, setEmptying] = useState(false);
+  const tipping = useRef(false);
   const flyerKey = useRef(0);
 
   // The drag ghost follows the pointer through motion values (no re-render per
@@ -59,7 +68,6 @@ export function Kitchen({
   });
 
   const potRef = useRef<HTMLDivElement>(null);
-  const plateRef = useRef<HTMLDivElement>(null);
   const press = useRef<{ id: string; sx: number; sy: number; active: boolean } | null>(null);
   const suppressClick = useRef(false);
 
@@ -88,6 +96,7 @@ export function Kitchen({
   }
 
   function resetResult() {
+    setSwept(null);
     setNote(null);
     setDish(null);
     setFromBook(false);
@@ -118,6 +127,21 @@ export function Kitchen({
     sfx.plop(from && !prefersReducedMotion() ? 0.28 : 0);
   }
 
+  function undoSweep() {
+    if (!swept) return;
+    sfx.tick();
+    setPot(swept);
+    setSwept(null);
+  }
+
+  /** Load a suggested combo into the pot (from the empty recipe book). */
+  function tryCombo(ids: string[]) {
+    if (cooking) return;
+    resetResult();
+    sfx.plop(0);
+    setPot(ids.map((id) => ({ id, qty: 1 })));
+  }
+
   /** Take one portion back out; the food leaves the pot when its last portion goes. */
   function lessen(id: string) {
     if (cooking) return;
@@ -127,13 +151,27 @@ export function Kitchen({
   }
 
   function sweep() {
-    if (cooking) return;
-    if (pot.length) sfx.tick();
-    setPot([]);
-    setDish(null);
-    setFromBook(false);
-    setPhase("idle");
-    setNote(null);
+    if (cooking || tipping.current) return;
+    const before = pot;
+    const clear = () => {
+      setSwept(before.length ? before : null);
+      setPot([]);
+      setDish(null);
+      setFromBook(false);
+      setPhase("idle");
+      setNote(null);
+      tipping.current = false;
+      setEmptying(false);
+    };
+    if (!pot.length) return clear();
+    sfx.tick();
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return clear();
+    // Tip the pot first and let the foods fall out, then clear the state.
+    tipping.current = true;
+    setTipKey((k) => k + 1);
+    setEmptying(true);
+    // Clear once the pot is well tilted, so the foods slide out as it tips rather than before.
+    window.setTimeout(clear, 240);
   }
 
   // Mouse and pen drag. Touch is tap-only so the page keeps scrolling under a thumb.
@@ -181,6 +219,18 @@ export function Kitchen({
     add(id, { x: r.left + r.width / 2, y: r.top + r.height * 0.4 });
   }
 
+  function closeRecipe() {
+    if (cooking) return;
+    setDish(null);
+    setFromBook(false);
+    setPhase("idle");
+  }
+
+  function removeRecipe(d: Dish) {
+    forget(d.id);
+    if (dish?.id === d.id) closeRecipe();
+  }
+
   /** Reopen an old recipe from the book. It comes from this browser's saved copy, so it costs nothing. */
   function openRecipe(d: Dish) {
     if (cooking) return;
@@ -188,19 +238,6 @@ export function Kitchen({
     setDish(d);
     setFirst(false);
     setFromBook(true);
-    setTimeout(() => {
-      plateRef.current?.scrollIntoView({ behavior: prefersReducedMotion() ? "auto" : "smooth", block: "start" });
-    }, 60);
-  }
-
-  /** Put an old recipe's foods back in the pot and cook it: a cached dish, so no AI call. */
-  function cookAgain(d: Dish) {
-    if (cooking) return;
-    const items = parseKey(d.comboKey);
-    setPot(items);
-    setVariant(d.variant);
-    window.scrollTo({ top: 0, behavior: prefersReducedMotion() ? "auto" : "smooth" });
-    void cook(d.variant, items);
   }
 
   async function cook(nextVariant: number, items: PotItem[] = pot) {
@@ -215,14 +252,17 @@ export function Kitchen({
     setPhase("cooking");
     const stopSizzle = sfx.sizzle();
     const started = Date.now();
+    const key = comboKey(items);
+    const known = journal.some((d) => d.comboKey === key && d.variant === nextVariant);
+    const floor = known ? KNOWN_COOK_MS : MIN_COOK_MS;
     try {
-      const res = await fetch("/api/craft/cook", {
+      const res = await fetch("/api/simmer/cook", {
         method: "POST",
         headers: { "content-type": "application/json" },
         body: JSON.stringify({ ingredients: items.map((p) => (p.qty > 1 ? `${p.id}:${p.qty}` : p.id)), variant: nextVariant, playerId }),
       });
       const data = (await res.json()) as CookResponse;
-      const left = MIN_COOK_MS - (Date.now() - started);
+      const left = floor - (Date.now() - started);
       if (left > 0 && !prefersReducedMotion()) await wait(left);
       stopSizzle();
       if (!data.ok) {
@@ -236,15 +276,6 @@ export function Kitchen({
       remember(data.dish);
       setPhase("done");
       sfx.chime(data.dish.isDubious ? "E" : data.dish.stats.grade, data.firstDiscovery || data.dish.stats.chefsTouch);
-      // On a phone the plate lands below the pantry: bring it into view.
-      setTimeout(() => {
-        const el = plateRef.current;
-        if (!el) return;
-        const r = el.getBoundingClientRect();
-        if (r.top > window.innerHeight * 0.6 || r.bottom > window.innerHeight) {
-          el.scrollIntoView({ behavior: prefersReducedMotion() ? "auto" : "smooth", block: "start" });
-        }
-      }, 120);
     } catch {
       stopSizzle();
       setPhase("idle");
@@ -262,7 +293,10 @@ export function Kitchen({
   });
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") sweepRef.current();
+      // Escape inside the recipe pop-up just closes it, and inside the volume control it just closes that.
+      if (e.key !== "Escape" || e.defaultPrevented) return;
+      if (document.querySelector("dialog[open]") || (e.target as Element | null)?.closest?.(".simmer-sound")) return;
+      sweepRef.current();
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
@@ -278,8 +312,23 @@ export function Kitchen({
   return (
     <MotionConfig reducedMotion="user">
     <div className="simmer-grid">
-      <div className="simmer-title">{title}</div>
-      <div className="simmer-intro">{intro}</div>
+      <div className="simmer-title">
+        <SoundMeter />
+        {title}
+      </div>
+      {/* Once food is in the pot, shrink the intro to its first line to save space; "More" brings it back. */}
+      {/* On a phone the intro sits right under the title, clamped to two lines; "More" opens it. */}
+      <div
+        className="simmer-intro"
+        data-compact={(pot.length > 0 && !introOpen) || undefined}
+        data-open={introOpen || undefined}
+        data-pot={pot.length > 0 || undefined}
+      >
+        <div id="simmer-intro-text">{intro}</div>
+        <button type="button" className="simmer-intro-more" aria-expanded={introOpen} aria-controls="simmer-intro-text" onClick={() => setIntroOpen((o) => !o)}>
+          {introOpen ? "Less" : "More"}
+        </button>
+      </div>
 
       <div className="simmer-potcol">
         <motion.div
@@ -298,6 +347,8 @@ export function Kitchen({
             confetti={phase === "done" && !dish?.isDubious && (dish?.stats.grade === "A" || !!dish?.stats.chefsTouch)}
             bloomKey={dish?.id}
             splashKey={splashKey}
+            tipKey={tipKey}
+            spilling={emptying}
             label={
               pot.length
                 ? `Cooking pot with ${pot.length} of ${MAX_POT} foods, ${portions} portions in all`
@@ -306,7 +357,12 @@ export function Kitchen({
           />
         </motion.div>
 
-        {pot.length === 0 && <p className="simmer-pot-hint">Your pot is empty. Tap or drag food in.</p>}
+        {pot.length === 0 && (
+          <p className="simmer-pot-hint">
+            Your pot is empty. <span className="simmer-fine">Tap or drag food in.</span>
+            <span className="simmer-coarse">Tap a food to drop it in.</span>
+          </p>
+        )}
         <ul className="simmer-incpot" aria-label="In the pot" hidden={pot.length === 0}>
           {pot.map(({ id, qty }) => {
             const ing = INGREDIENT_BY_ID.get(id)!;
@@ -334,10 +390,37 @@ export function Kitchen({
         </ul>
 
         <p role="status" className="simmer-note">
-          {note}
+          {note ?? (swept ? "Pot emptied." : null)}
+          {swept && !note && (
+            <button type="button" className="simmer-undo" onClick={undoSweep}>
+              Undo
+            </button>
+          )}
         </p>
 
         <div className="simmer-cookbar">
+          {/* Phone only: the pot is scrolled away while you shop the shelves, so keep a visual tally beside Cook.
+              Decorative; the "In the pot" list above is the accessible control. */}
+          {pot.length > 0 && (
+            <div className="simmer-strip" aria-hidden>
+              {pot.map(({ id, qty }) => {
+                const ing = INGREDIENT_BY_ID.get(id)!;
+                return (
+                  <motion.span
+                    key={`${id}-${qty}`}
+                    className="simmer-strip-item"
+                    style={pigment(ing.category)}
+                    initial={{ scale: 0.6 }}
+                    animate={{ scale: 1 }}
+                    transition={spring.bouncy}
+                  >
+                    <FoodArt id={id} size={28} />
+                    {qty > 1 && <b>×{qty}</b>}
+                  </motion.span>
+                );
+              })}
+            </div>
+          )}
           <motion.button
             type="button"
             className="simmer-cook"
@@ -352,12 +435,15 @@ export function Kitchen({
             Empty pot
           </button>
         </div>
-        <SoundMeter />
       </div>
 
       <section aria-labelledby="pantry-h" className="simmer-pantry">
         <h2 id="pantry-h">The pantry shelves</h2>
-        <p className="simmer-hint">Drag a food into the pot, or tap it. Add the same food again for a bigger portion.</p>
+        {/* Touch is tap-only (a drag would fight page scroll), so the copy follows the pointer. */}
+        <p className="simmer-hint">
+          <span className="simmer-fine">Drag a food into the pot, or tap it. Add the same food again for a bigger portion.</span>
+          <span className="simmer-coarse">Tap a food to drop it in the pot. Tap it again for a bigger portion.</span>
+        </p>
         <ul className="simmer-pinches">
           {INGREDIENTS.map((ing, i) => {
             const qty = pot.find((p) => p.id === ing.id)?.qty ?? 0;
@@ -369,7 +455,7 @@ export function Kitchen({
                   className="simmer-pinch"
                   whileTap={{ scale: 0.93 }}
                   transition={spring.snappy}
-                  aria-pressed={inPot}
+                  data-in-pot={inPot || undefined}
                   aria-label={inPot ? `${ing.name}, ${qty} in the pot. Add another` : ing.name}
                   disabled={cooking}
                   onPointerDown={(e) => onPointerDown(e, ing.id)}
@@ -395,8 +481,8 @@ export function Kitchen({
         </ul>
       </section>
 
-      <div ref={plateRef} className="simmer-dish">
-        {dish && (
+      {dish && (
+        <RecipeDialog key={dish.id} delay={fromBook || prefersReducedMotion() ? 0 : first ? 900 : 450} onClose={closeRecipe}>
           <DishCard
             dish={dish}
             firstDiscovery={first}
@@ -404,12 +490,20 @@ export function Kitchen({
             rerollLabel={`Another dish (${variant} of ${MAX_VARIANTS})`}
             onReroll={() => cook((variant % MAX_VARIANTS) + 1)}
             shared={fromBook}
-            onCookAgain={fromBook ? () => cookAgain(dish) : undefined}
+            onNew={sweep}
+            onClose={closeRecipe}
           />
-        )}
-      </div>
+        </RecipeDialog>
+      )}
 
-      <Journal journal={journal} onOpen={openRecipe} openId={fromBook ? dish?.id : undefined} />
+      <Journal
+        journal={journal}
+        onOpen={openRecipe}
+        onRemove={removeRecipe}
+        onRestore={remember}
+        onTry={tryCombo}
+        openId={fromBook ? dish?.id : undefined}
+      />
 
       <div className="simmer-creditarea">{credit}</div>
 

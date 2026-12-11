@@ -1,9 +1,9 @@
 import { createHash } from "node:crypto";
 import { NextResponse, type NextRequest } from "next/server";
-import { parseCombo } from "@/projects/craft/comboKey";
-import { MAX_VARIANTS } from "@/projects/craft/ingredients";
-import { cook } from "@/projects/craft/server/cook";
-import type { CookResponse } from "@/projects/craft/types";
+import { parseCombo } from "@/projects/simmer/comboKey";
+import { MAX_VARIANTS } from "@/projects/simmer/ingredients";
+import { cook } from "@/projects/simmer/server/cook";
+import type { CookResponse } from "@/projects/simmer/types";
 
 const MAX_BODY_BYTES = 1000;
 
@@ -61,7 +61,7 @@ export async function POST(req: NextRequest) {
     const status = result.ok ? 200 : result.error === "server_error" ? 502 : 429;
     return NextResponse.json(result, { status });
   } catch (err) {
-    console.error("craft: cook failed", err instanceof Error ? err.message : err);
+    console.error("simmer: cook failed", err instanceof Error ? err.message : err);
     return fail("server_error", "The kitchen is having a moment. Try again shortly.", 500);
   }
 }

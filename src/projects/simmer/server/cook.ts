@@ -87,7 +87,7 @@ async function generate(items: PotItem[], variant: number): Promise<Draft | "err
       return disaster(items);
     }
   } catch (err) {
-    console.error("craft: generation failed", err instanceof Error ? err.message : err);
+    console.error("simmer: generation failed", err instanceof Error ? err.message : err);
     return "error";
   }
 }

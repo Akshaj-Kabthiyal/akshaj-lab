@@ -1,31 +1,39 @@
 "use client";
 
-import { useRef } from "react";
-import { setVolume, sfx, toggleMute, useVolume } from "./sound";
+import { useRef, useState } from "react";
+import { setVolume, sfx, useVolume } from "./sound";
 
 const BARS = 8;
 
 /**
- * A volume meter: a speaker button (mute / unmute) and a row of rising bars.
- * A transparent range input sits over the bars, so mouse, touch and arrow keys
- * all work natively and screen readers get a normal slider.
+ * Top-right volume control. Just a speaker button until you click it; then the
+ * speaker slides left and the rising bars open up in the space it leaves. A transparent range input sits over the
+ * bars, so mouse, touch, arrow keys and screen readers all work natively.
+ * Drag to the far left (0 bars) to mute. Closes on Escape or when focus leaves.
  */
 export function SoundMeter() {
   const volume = useVolume();
+  const [open, setOpen] = useState(false);
   const lastBlip = useRef(0);
   const lit = Math.round(volume * BARS);
   const pct = Math.round(volume * 100);
 
   return (
-    <div className="simmer-sound">
+    <div
+      className="simmer-sound"
+      onKeyDown={(e) => e.key === "Escape" && setOpen(false)}
+      onBlur={(e) => {
+        if (!e.currentTarget.contains(e.relatedTarget)) setOpen(false);
+      }}
+    >
       <button
         type="button"
         className="simmer-sound-btn"
-        onClick={toggleMute}
-        aria-label={volume > 0 ? "Mute sound" : "Unmute sound"}
-        aria-pressed={volume === 0}
+        onClick={() => setOpen((o) => !o)}
+        aria-label="Sound volume"
+        aria-expanded={open}
       >
-        <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+        <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
           <path d="M4 9.5 H8 L13 5 V19 L8 14.5 H4Z" fill="currentColor" fillOpacity="0.25" />
           {volume === 0 ? (
             <path d="M17 9 L22 15 M22 9 L17 15" />
@@ -37,8 +45,7 @@ export function SoundMeter() {
           )}
         </svg>
       </button>
-
-      <div className="simmer-meter" data-lit={lit}>
+      <div className="simmer-meter" data-lit={lit} data-open={open || undefined} aria-hidden={!open}>
         {Array.from({ length: BARS }, (_, i) => (
           <i key={i} data-on={i < lit || undefined} style={{ height: `${28 + (i / (BARS - 1)) * 72}%` }} />
         ))}
@@ -48,6 +55,7 @@ export function SoundMeter() {
           max={BARS}
           step={1}
           value={lit}
+          tabIndex={open ? 0 : -1}
           aria-label="Volume"
           aria-valuetext={volume === 0 ? "Muted" : `${pct} percent`}
           onChange={(e) => {

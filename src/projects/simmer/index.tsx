@@ -1,7 +1,7 @@
 import { Kitchen } from "./Kitchen";
 import "./simmer.css";
 
-export function Craft() {
+export function Simmer() {
   return (
     <div className="simmer">
       <Kitchen
@@ -20,9 +20,8 @@ export function Craft() {
         }
         credit={
           <p className="simmer-credit">
-            Inspired by <a href="https://neal.fun/infinite-craft/">Infinite Craft</a> by Neal Agarwal (combine things,
-            an AI decides, results are remembered) and the cooking pot in Breath of the Wild. No assets or code taken
-            from either.
+            Inspired by the cooking pot in Breath of the Wild: toss in what you&apos;ve got and see what comes out. No
+            assets or code taken from the game.
           </p>
         }
       />

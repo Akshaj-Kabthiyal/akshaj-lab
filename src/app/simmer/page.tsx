@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
-import { Craft } from "@/projects/craft";
+import { Simmer } from "@/projects/simmer";
 
 export const metadata: Metadata = { title: "Simmer" };
 
 export default function Page() {
-  return <Craft />;
+  return <Simmer />;
 }

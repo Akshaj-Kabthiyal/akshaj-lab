@@ -4,12 +4,20 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { rooms, children } from "@/lib/routes";
 
+/** The same links with no page marked current: shown while the path streams in. */
+export function NavLinksStatic() {
+  return <Links pathname={null} />;
+}
+
 export function NavLinks() {
-  const pathname = usePathname();
+  return <Links pathname={usePathname()} />;
+}
+
+function Links({ pathname }: { pathname: string | null }) {
   return (
     <ul className="flex gap-5">
       {rooms.map((r) => {
-        const current = pathname === r.href || (children[r.href] ?? []).includes(pathname);
+        const current = pathname === r.href || (pathname !== null && (children[r.href] ?? []).includes(pathname));
         return (
           <li key={r.href}>
             <Link

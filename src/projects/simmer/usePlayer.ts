@@ -54,5 +54,15 @@ export function usePlayer() {
     window.dispatchEvent(new Event(CHANGE));
   }, []);
 
-  return { playerId, journal, remember };
+  /** Take a dish out of the recipe book. It stays cached for everyone else. */
+  const forget = useCallback((id: string) => {
+    let current: Dish[] = [];
+    try {
+      current = JSON.parse(getJournalRaw()) as Dish[];
+    } catch {}
+    localStorage.setItem(JOURNAL_KEY, JSON.stringify(current.filter((d) => d.id !== id)));
+    window.dispatchEvent(new Event(CHANGE));
+  }, []);
+
+  return { playerId, journal, remember, forget };
 }

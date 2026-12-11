@@ -3,7 +3,7 @@ import type { Grade } from "./types";
 
 /*
  * Simmer's sound, synthesized with the Web Audio API: no samples, no
- * dependency. Volume starts at 0 (silent) and is kept in localStorage. Browsers
+ * dependency. Volume defaults to 40% and is kept in localStorage. Browsers
  * only let audio play after a click or key press, so the context wakes on the
  * player's first interaction. Sound effects and the ambient fire share one
  * master volume.
@@ -11,17 +11,20 @@ import type { Grade } from "./types";
 
 const KEY = "simmer-volume";
 const listeners = new Set<() => void>();
-let volume = 0;
-let lastAudible = 0.6;
+const DEFAULT_VOLUME = 0.4;
+let volume = DEFAULT_VOLUME;
+let lastAudible = DEFAULT_VOLUME;
 let ctx: AudioContext | null = null;
 let master: GainNode | null = null;
 
 if (typeof window !== "undefined") {
   try {
-    const v = Number(window.localStorage.getItem(KEY));
-    if (Number.isFinite(v) && v > 0) volume = Math.min(1, v);
+    const raw = window.localStorage.getItem(KEY);
+    const v = raw === null ? NaN : Number(raw);
+    // A saved 0 means the player muted it on purpose, so keep it.
+    if (Number.isFinite(v)) volume = Math.max(0, Math.min(1, v));
   } catch {
-    /* storage blocked: stay silent */
+    /* storage blocked: use the default */
   }
   if (volume > 0) lastAudible = volume;
 }
@@ -50,7 +53,7 @@ export function toggleMute() {
   setVolume(volume > 0 ? 0 : lastAudible);
 }
 
-/** Reactive volume for the meter. The server render is always silent. */
+/** Reactive volume for the meter. The server render uses the default. */
 export function useVolume() {
   return useSyncExternalStore(
     (cb) => {
@@ -58,7 +61,7 @@ export function useVolume() {
       return () => listeners.delete(cb);
     },
     () => volume,
-    () => 0,
+    () => DEFAULT_VOLUME,
   );
 }
 

@@ -25,6 +25,13 @@ const securityHeaders = [
 ];
 
 const nextConfig: NextConfig = {
+  // The page used to live at /craft; keep old links and shared dishes working.
+  async redirects() {
+    return [
+      { source: "/craft", destination: "/simmer", permanent: true },
+      { source: "/craft/:path*", destination: "/simmer/:path*", permanent: true },
+    ];
+  },
   async headers() {
     return [{ source: "/:path*", headers: securityHeaders }];
   },

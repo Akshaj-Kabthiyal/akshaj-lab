@@ -75,6 +75,9 @@ const CONFETTI = Array.from({ length: 18 }, (_, i) => {
   };
 });
 
+/** How much bigger a food is drawn for 1, 2 and 3 portions. */
+const PORTION_SCALE = [1, 1.7, 2.4];
+
 /** Stable spot in the broth for a food: depends on the food's id only, so adding another never moves it. */
 function spot(id: string) {
   const h = hash(id);
@@ -95,6 +98,8 @@ export function Hearth({
   confetti = false,
   bloomKey,
   splashKey = 0,
+  tipKey = 0,
+  spilling = false,
   label,
 }: {
   /** Foods in the pot with their portions. A bigger portion is drawn as one bigger food. */
@@ -110,6 +115,10 @@ export function Hearth({
   bloomKey?: string;
   /** Changes each time a food lands in the pot: the pot squashes and the broth ripples. */
   splashKey?: number;
+  /** Changes each time the pot is emptied: it tips over, pours out, and swings back. */
+  tipKey?: number;
+  /** The pot is being emptied: foods tumble out over the lip instead of fading in place. */
+  spilling?: boolean;
   label: string;
 }) {
   const foods = items
@@ -126,6 +135,17 @@ export function Hearth({
   useEffect(() => {
     if (splashKey > 0) void squash.start({ scaleY: [1, 0.93, 1.02, 1], scaleX: [1, 1.03, 0.995, 1], transition: { duration: 0.42, ease: "easeOut" } });
   }, [splashKey, squash]);
+
+  // Emptying: the pot tips toward the right, pivoting on its lower right edge, then swings back upright.
+  const tip = useAnimationControls();
+  useEffect(() => {
+    if (tipKey > 0 && !still)
+      void tip.start({
+        rotate: [0, 78, 78, -4, 0],
+        y: [0, -6, -6, 0, 0],
+        transition: { duration: 1.1, times: [0, 0.34, 0.6, 0.86, 1], ease: "easeInOut" },
+      });
+  }, [tipKey, still, tip]);
 
   return (
     <svg
@@ -244,6 +264,7 @@ export function Hearth({
         <circle className="h-hook" cx="160" cy="124" r="4" />
 
         {/* pot */}
+        <motion.g animate={tip} style={{ transformBox: "fill-box", transformOrigin: "100% 100%" }}>
         <motion.g animate={squash} style={{ transformBox: "fill-box", transformOrigin: "50% 100%" }}>
         <g className="h-pot">
           <circle className="h-ear" cx="92" cy="146" r="6" />
@@ -257,18 +278,32 @@ export function Hearth({
             {!done &&
               foods.map(({ ing, qty }, i) => {
                 const sp = spot(ing.id);
-                const size = [28, 40, 50][qty - 1] ?? 28;
+                // Drawn at one size and scaled by portion, so adding a portion grows the food smoothly.
+                const size = 28;
+                const grow = PORTION_SCALE[Math.min(qty, PORTION_SCALE.length) - 1] ?? 1;
                 return (
                   <motion.g
                     key={ing.id}
                     style={{ transformBox: "fill-box", transformOrigin: "center" }}
-                    initial={{ opacity: 0, y: -44, scale: 0.5 }}
+                    initial={{ opacity: 0, y: -44, scale: 0.5 * grow }}
                     animate={
                       cooking
-                        ? { opacity: 1, y: [0, -3, 0, 3, 0], x: [0, 7, 0, -7, 0], rotate: [0, 12, 0, -12, 0], scale: 0.9 }
-                        : { opacity: 1, y: 0, x: 0, rotate: 0, scale: 1 }
+                        ? { opacity: 1, y: [0, -3, 0, 3, 0], x: [0, 7, 0, -7, 0], rotate: [0, 12, 0, -12, 0], scale: 0.9 * grow }
+                        : { opacity: 1, y: 0, x: 0, rotate: 0, scale: grow }
                     }
-                    exit={{ opacity: 0, y: 14, scale: 0.7, transition: { duration: 0.28 } }}
+                    // Foods are inside the tipped pot, so "down" in the world is toward the pot's right
+                    // (x) and a little down (y) in its own frame: they slide out over the lip and drop.
+                    exit={
+                      spilling && !still
+                        ? {
+                            x: 120 + i * 22,
+                            y: 30 + i * 8,
+                            rotate: i % 2 ? 140 : -140,
+                            opacity: [1, 1, 0],
+                            transition: { duration: 0.55, ease: "easeIn", delay: i * 0.05 },
+                          }
+                        : { opacity: 0, y: 14, scale: 0.7, transition: { duration: 0.28 } }
+                    }
                     transition={
                       cooking
                         ? { duration: 0.9, repeat: Infinity, ease: "easeInOut", delay: i * 0.12, scale: { duration: 0.4 } }
@@ -308,6 +343,29 @@ export function Hearth({
           <path className="h-highlight" d="M106 160 Q108 212 140 228" />
         </g>
         </motion.g>
+        </motion.g>
+
+        {/* Broth pouring over the lip. At full tilt (78deg about the pot's lower right corner, lifted 6) the
+            lower lip of the rim sits near (330, 205), so the stream starts there once the pot is tipped. */}
+        {tipKey > 0 && !still && (
+          <g key={`pour-${tipKey}`} aria-hidden>
+            {[0, 1, 2, 3, 4, 5, 6, 7, 8, 9].map((i) => (
+              <motion.circle
+                key={i}
+                cx="330"
+                cy="206"
+                r={2.4 + (i % 3) * 0.7}
+                fill={broth}
+                stroke="#fff"
+                strokeOpacity="0.3"
+                strokeWidth="0.8"
+                initial={{ x: 0, y: 0, opacity: 0 }}
+                animate={{ x: [0, 6 + (i % 4) * 2, 10 + (i % 4) * 3], y: [0, 14, 84 - (i % 3) * 4], opacity: [0, 1, 0] }}
+                transition={{ duration: 0.5, times: [0, 0.25, 1], ease: ["easeOut", "easeIn"], delay: 0.34 + i * 0.045 }}
+              />
+            ))}
+          </g>
+        )}
 
         {/* droplets thrown up by a landing, in the broth's colour but lighter */}
         {splashKey > 0 && !still && (
