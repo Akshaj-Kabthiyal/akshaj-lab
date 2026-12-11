@@ -66,4 +66,4 @@ Project layout: route files in `src/app/` stay thin and render one entry compone
 
 ## Current status
 
-Next.js scaffold done: hub, `/about`, `/fog` and `/simmer` exist as placeholders. Next steps: fill in `/about` content, then the `/fog` MVP, then `/simmer`.
+Hub, `/about`, `/fun`, `/work` and `/simmer` (Supabase-cached dishes, AI fallback, shareable dish pages) are built; `/fog` is still a placeholder. Next: the `/fog` MVP.
