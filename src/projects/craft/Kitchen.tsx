@@ -2,7 +2,8 @@
 
 import { useEffect, useRef, useState } from "react";
 import { DishCard } from "./DishCard";
-import { INGREDIENTS, INGREDIENT_BY_ID, MAX_POT, MAX_VARIANTS } from "./ingredients";
+import type { PotItem } from "./comboKey";
+import { INGREDIENTS, INGREDIENT_BY_ID, MAX_POT, MAX_QTY, MAX_VARIANTS } from "./ingredients";
 import { Journal } from "./Journal";
 import { Hearth, type HearthPhase } from "./Hearth";
 import { CATEGORY_COLOR } from "./palette";
@@ -28,7 +29,7 @@ export function Kitchen({
   credit: React.ReactNode;
 }) {
   const { playerId, journal, remember } = usePlayer();
-  const [pot, setPot] = useState<string[]>([]);
+  const [pot, setPot] = useState<PotItem[]>([]);
   const [dish, setDish] = useState<Dish | null>(null);
   const [first, setFirst] = useState(false);
   const [variant, setVariant] = useState(1);
@@ -78,22 +79,40 @@ export function Kitchen({
     anim.onfinish = () => el.remove();
   }
 
-  /** Tap, click or Enter: add the food, or take it back out if it is already in. */
-  function toggle(id: string, from?: HTMLElement) {
-    if (cooking) return;
+  function resetResult() {
     setNote(null);
     setDish(null);
     setPhase("idle");
-    if (pot.includes(id)) {
-      setPot(pot.filter((x) => x !== id));
+  }
+
+  /**
+   * Tap, click, Enter or drop: put one more of the food in. Adding a food that
+   * is already in the pot makes the portion bigger (up to MAX_QTY) instead of
+   * taking another slot, so 3 garlic become one big garlic.
+   */
+  function add(id: string, from?: HTMLElement) {
+    if (cooking) return;
+    const have = pot.find((p) => p.id === id);
+    if (have && have.qty >= MAX_QTY) {
+      resetResult();
+      setNote("That's as much of one food as the pot can take.");
       return;
     }
-    if (pot.length >= MAX_POT) {
-      setNote("The pot is full. Tap a food in the pot to take it out, or empty the pot.");
+    if (!have && pot.length >= MAX_POT) {
+      resetResult();
+      setNote("The pot is full. Tap a food in the pot to take some out, or empty the pot.");
       return;
     }
-    setPot([...pot, id]);
+    resetResult();
+    setPot(have ? pot.map((p) => (p.id === id ? { ...p, qty: p.qty + 1 } : p)) : [...pot, { id, qty: 1 }]);
     if (from) flyToPot(from, INGREDIENT_BY_ID.get(id)?.emoji ?? "");
+  }
+
+  /** Take one portion back out; the food leaves the pot when its last portion goes. */
+  function lessen(id: string) {
+    if (cooking) return;
+    resetResult();
+    setPot(pot.flatMap((p) => (p.id !== id ? [p] : p.qty > 1 ? [{ ...p, qty: p.qty - 1 }] : [])));
   }
 
   function sweep() {
@@ -129,7 +148,7 @@ export function Kitchen({
     suppressClick.current = true; // the click that follows a drag must not add again
     setDrag(null);
     setOver(false);
-    if (isOverPot(e.clientX, e.clientY) && !pot.includes(p.id)) toggle(p.id);
+    if (isOverPot(e.clientX, e.clientY)) add(p.id);
   }
 
   function onPointerCancel() {
@@ -143,7 +162,7 @@ export function Kitchen({
       suppressClick.current = false;
       return;
     }
-    toggle(id, e.currentTarget);
+    add(id, e.currentTarget);
   }
 
   async function cook(nextVariant: number) {
@@ -160,7 +179,7 @@ export function Kitchen({
       const res = await fetch("/api/craft/cook", {
         method: "POST",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ ingredients: pot, variant: nextVariant, playerId }),
+        body: JSON.stringify({ ingredients: pot.map((p) => (p.qty > 1 ? `${p.id}:${p.qty}` : p.id)), variant: nextVariant, playerId }),
       });
       const data = (await res.json()) as CookResponse;
       const left = MIN_COOK_MS - (Date.now() - started);
@@ -208,6 +227,7 @@ export function Kitchen({
     : pot.length === 0
       ? "Fill the pot to cook"
       : `Cook ${pot.length} ${pot.length === 1 ? "food" : "foods"}`;
+  const portions = pot.reduce((n, p) => n + p.qty, 0);
 
   return (
     <div className="simmer-grid">
@@ -217,32 +237,41 @@ export function Kitchen({
       <div className="simmer-potcol">
         <div ref={potRef} className="simmer-pot" data-over={over || undefined}>
           <Hearth
-            ids={pot}
+            items={pot}
             phase={phase}
             emoji={dish?.emoji}
             firstDiscovery={phase === "done" && first}
             chefsTouch={phase === "done" && !!dish?.stats.chefsTouch}
             bloomKey={dish?.id}
-            label={pot.length ? `Cooking pot with ${pot.length} of ${MAX_POT} foods` : "Empty cooking pot over the fire"}
+            label={
+              pot.length
+                ? `Cooking pot with ${pot.length} of ${MAX_POT} foods, ${portions} portions in all`
+                : "Empty cooking pot over the fire"
+            }
           />
         </div>
 
         {pot.length === 0 && <p className="simmer-pot-hint">Your pot is empty. Tap or drag food in.</p>}
         <ul className="simmer-incpot" aria-label="In the pot" hidden={pot.length === 0}>
-          {pot.map((id) => {
+          {pot.map(({ id, qty }) => {
             const ing = INGREDIENT_BY_ID.get(id)!;
             return (
               <li key={id}>
                 <button
                   type="button"
                   disabled={cooking}
-                  onClick={() => toggle(id)}
-                  aria-label={`Take ${ing.name} out of the pot`}
+                  onClick={() => lessen(id)}
+                  aria-label={
+                    qty > 1
+                      ? `${ing.name}, ${qty} portions. Take one out of the pot`
+                      : `${ing.name}. Take it out of the pot`
+                  }
                   style={pigment(ing.category)}
                 >
                   <span className="simmer-dot" aria-hidden />
                   {ing.name}
-                  <span aria-hidden>×</span>
+                  {qty > 1 && <b aria-hidden>×{qty}</b>}
+                  <span aria-hidden>−</span>
                 </button>
               </li>
             );
@@ -265,16 +294,18 @@ export function Kitchen({
 
       <section aria-labelledby="pantry-h" className="simmer-pantry">
         <h2 id="pantry-h">The pantry shelves</h2>
-        <p className="simmer-hint">Drag a food into the pot, or tap it.</p>
+        <p className="simmer-hint">Drag a food into the pot, or tap it. Add the same food again for a bigger portion.</p>
         <ul className="simmer-pinches">
           {INGREDIENTS.map((ing, i) => {
-            const inPot = pot.includes(ing.id);
+            const qty = pot.find((p) => p.id === ing.id)?.qty ?? 0;
+            const inPot = qty > 0;
             return (
               <li key={ing.id}>
                 <button
                   type="button"
                   className="simmer-pinch"
                   aria-pressed={inPot}
+                  aria-label={inPot ? `${ing.name}, ${qty} in the pot. Add another` : ing.name}
                   disabled={cooking}
                   onPointerDown={(e) => onPointerDown(e, ing.id)}
                   onPointerMove={onPointerMove}
@@ -287,6 +318,11 @@ export function Kitchen({
                     <span className="simmer-food" aria-hidden>
                       {ing.emoji}
                     </span>
+                    {qty > 0 && (
+                      <span className="simmer-qty" aria-hidden>
+                        ×{qty}
+                      </span>
+                    )}
                   </span>
                   <span className="simmer-pinch-name">{ing.name}</span>
                 </button>

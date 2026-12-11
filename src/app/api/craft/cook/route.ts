@@ -39,9 +39,9 @@ export async function POST(req: NextRequest) {
     return fail("bad_input", "That didn't look like a pot.", 400);
   }
 
-  const ids = parseCombo(body.ingredients);
+  const items = parseCombo(body.ingredients);
   const variant = Number(body.variant ?? 1);
-  if (!ids || !Number.isInteger(variant) || variant < 1 || variant > MAX_VARIANTS) {
+  if (!items || !Number.isInteger(variant) || variant < 1 || variant > MAX_VARIANTS) {
     return fail("bad_input", "Pick between one and five foods from the counter.", 400);
   }
   const playerId = typeof body.playerId === "string" && UUID.test(body.playerId) ? body.playerId : null;
@@ -57,7 +57,7 @@ export async function POST(req: NextRequest) {
     .slice(0, 32);
 
   try {
-    const result = await cook(ids, variant, playerId, ipHash);
+    const result = await cook(items, variant, playerId, ipHash);
     const status = result.ok ? 200 : result.error === "server_error" ? 502 : 429;
     return NextResponse.json(result, { status });
   } catch (err) {

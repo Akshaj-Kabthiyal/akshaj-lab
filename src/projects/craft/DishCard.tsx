@@ -1,6 +1,8 @@
 import { EFFECT_INFO } from "./effects";
 import { EFFECT_COLOR } from "./palette";
+import { ingredientLines, recipeFileName, recipeText } from "./measures";
 import type { Dish } from "./types";
+import { useUnits } from "./useUnits";
 
 const pig = (id: keyof typeof EFFECT_COLOR) => ({ "--pig": EFFECT_COLOR[id] }) as React.CSSProperties;
 
@@ -19,6 +21,20 @@ export function DishCard({
   onReroll: () => void;
 }) {
   const { stats } = dish;
+  const { units, setUnits } = useUnits();
+
+  function download() {
+    const blob = new Blob([recipeText(dish, units)], { type: "text/plain;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = recipeFileName(dish);
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    URL.revokeObjectURL(url);
+  }
+
   return (
     <article aria-labelledby="dish-h" className="simmer-plate">
       <div className="simmer-plate-head">
@@ -67,6 +83,30 @@ export function DishCard({
         </ul>
       )}
 
+      {!dish.isDubious && (
+        <section aria-labelledby="ing-h" className="simmer-ings">
+          <div className="simmer-ings-head">
+            <h3 id="ing-h">Ingredients · serves 2</h3>
+            <div className="simmer-units" role="group" aria-label="Measuring units">
+              <button type="button" aria-pressed={units === "metric"} onClick={() => setUnits("metric")}>
+                grams
+              </button>
+              <button type="button" aria-pressed={units === "cups"} onClick={() => setUnits("cups")}>
+                cups
+              </button>
+            </div>
+          </div>
+          <ul>
+            {ingredientLines(dish.comboKey, units).map((l) => (
+              <li key={l.id}>
+                <span>{l.name}</span>
+                <b>{l.amount}</b>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
       {dish.steps.length > 0 && (
         <ol className="simmer-steps">
           {dish.steps.map((s, i) => (
@@ -77,9 +117,14 @@ export function DishCard({
         </ol>
       )}
 
-      <button type="button" className="simmer-again" onClick={onReroll} disabled={!canReroll}>
-        {rerollLabel}
-      </button>
+      <div className="simmer-card-actions">
+        <button type="button" className="simmer-again" onClick={onReroll} disabled={!canReroll}>
+          {rerollLabel}
+        </button>
+        <button type="button" className="simmer-again" onClick={download}>
+          Download recipe
+        </button>
+      </div>
     </article>
   );
 }

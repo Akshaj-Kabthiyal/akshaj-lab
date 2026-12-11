@@ -1,4 +1,4 @@
-import { hash } from "./comboKey";
+import { comboKey, hash, type PotItem } from "./comboKey";
 import { INGREDIENT_BY_ID } from "./ingredients";
 import type { Effect, EffectId, Grade, Ingredient, Method, Stats } from "./types";
 
@@ -40,14 +40,20 @@ function toGrade(score: number): Grade {
 
 const potency = (n: number) => Math.max(1, Math.min(3, n)) as 1 | 2 | 3;
 
-export function computeStats(ids: readonly string[], method: Method, isDubious: boolean, variant: number): Stats {
+export function computeStats(pot: readonly PotItem[], method: Method, isDubious: boolean, variant: number): Stats {
   if (isDubious) return { score: 0, grade: "E", effects: [], chefsTouch: false };
 
-  const items = ids.map((id) => INGREDIENT_BY_ID.get(id)).filter((i): i is Ingredient => !!i);
+  // A bigger portion weighs more: 3 garlic count three times in the average and in every effect.
+  const entries = pot
+    .map((p) => ({ ing: INGREDIENT_BY_ID.get(p.id), qty: p.qty }))
+    .filter((e): e is { ing: Ingredient; qty: number } => !!e.ing);
+  const items = entries.map((e) => e.ing);
   const categories = new Set(items.map((i) => i.category));
-  const count = (pred: (i: Ingredient) => boolean) => items.filter(pred).length;
+  const count = (pred: (i: Ingredient) => boolean) =>
+    entries.filter((e) => pred(e.ing)).reduce((sum, e) => sum + e.qty, 0);
 
-  const base = items.reduce((sum, i) => sum + i.health, 0) / items.length;
+  const totalQty = entries.reduce((sum, e) => sum + e.qty, 0);
+  const base = entries.reduce((sum, e) => sum + e.ing.health * e.qty, 0) / totalQty;
   const variety = Math.min(1, 0.3 * (categories.size - 1));
   const value = Math.max(1, Math.min(5, base + METHOD_MODIFIER[method] + variety));
   const score = Math.round(((value - 1) / 4) * 100);
@@ -67,7 +73,7 @@ export function computeStats(ids: readonly string[], method: Method, isDubious: 
   if (grade === "A" && categories.size >= 3) effects.push({ id: "glow", potency: 1 });
 
   // Chef's Touch: a deterministic ~5% "critical cook" that boosts the strongest effect.
-  const chefsTouch = effects.length > 0 && hash(`${[...ids].sort().join("+")}#${variant}`) % 100 < 5;
+  const chefsTouch = effects.length > 0 && hash(`${comboKey(pot)}#${variant}`) % 100 < 5;
   if (chefsTouch) {
     const top = effects.reduce((a, b) => (b.potency > a.potency ? b : a));
     top.potency = potency(top.potency + 1);

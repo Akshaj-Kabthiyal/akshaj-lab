@@ -7,7 +7,7 @@ export function Craft() {
       <Kitchen
         title={
           <>
-            <h1>The Cottage Kitchen</h1>
+            <h1>Simmer</h1>
             <p className="simmer-tagline">Drop food in the pot and see what dish comes out.</p>
           </>
         }

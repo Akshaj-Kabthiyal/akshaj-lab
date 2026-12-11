@@ -47,7 +47,7 @@ function FunPreview() {
       strokeWidth="2.5"
       strokeLinecap="round"
       strokeLinejoin="round"
-      className="pointer-events-none absolute left-5 top-5 h-14 w-[4.5rem] stroke-foreground/70 transition-colors duration-200 group-hover:stroke-background group-focus-visible:stroke-background sm:left-6 sm:top-6"
+      className="pointer-events-none absolute bottom-5 right-5 hidden h-12 w-16 [@media(min-height:821px)]:sm:block stroke-foreground/70 transition-colors duration-200 group-hover:stroke-background group-focus-visible:stroke-background sm:bottom-5 sm:right-5"
     >
       {steam("M26 18c-4-4 4-6 0-11", 0)}
       {steam("M36 18c-4-4 4-6 0-11", 120)}
@@ -87,24 +87,28 @@ export function Door({
   return (
     <Link
       href={room.href}
-      className={`group relative flex h-full ${featured ? "min-h-72" : "min-h-64"} flex-col justify-between overflow-hidden rounded-2xl border border-border bg-surface p-5 transition-all duration-200 active:translate-y-0 active:scale-[0.99] hover:-translate-y-1 hover:border-foreground hover:bg-foreground hover:text-background focus-visible:-translate-y-1 focus-visible:bg-foreground focus-visible:text-background sm:p-6`}
+      className={`group relative flex h-full min-h-0 flex-col justify-end overflow-hidden rounded-2xl border border-border bg-surface p-4 transition-all duration-200 active:translate-y-0 active:scale-[0.99] hover:-translate-y-1 hover:border-foreground hover:bg-foreground hover:text-background focus-visible:-translate-y-1 focus-visible:bg-foreground focus-visible:text-background sm:p-6`}
     >
       {preview === "ruler" && <RulerPreview />}
       {preview === "fun" && <FunPreview />}
       {preview === "lines" && <LinesPreview />}
 
-      <div className="relative flex justify-end">
-        {room.status && (
-          <span className="rounded-full border border-current px-2.5 py-0.5 text-xs uppercase tracking-wider opacity-70">
-            {room.status}
-          </span>
-        )}
-      </div>
+      {room.status && (
+        <span className="absolute right-3 top-3 rounded-full border border-current px-2.5 py-0.5 text-xs uppercase tracking-wider opacity-70 sm:right-5 sm:top-5">
+          {room.status}
+        </span>
+      )}
       <div className="relative">
-        <h2 className={`font-display font-bold ${featured ? "text-4xl sm:text-6xl" : "text-3xl"}`}>
+        <h2
+          className={`font-display font-bold leading-none ${
+            featured
+              ? "text-[clamp(1.5rem,4vh,1.875rem)] sm:text-[clamp(2rem,7vh,3.75rem)]"
+              : "text-[clamp(1.5rem,4vh,1.875rem)]"
+          }`}
+        >
           {room.label}
         </h2>
-        <p className="mt-2 max-w-sm text-muted transition-colors group-hover:text-background/80 group-focus-visible:text-background/80">
+        <p className="mt-[1vh] line-clamp-2 max-w-sm text-[clamp(0.8rem,1.9vh,1rem)] leading-snug text-muted transition-colors group-hover:text-background/80 group-focus-visible:text-background/80">
           {room.blurb}
         </p>
         <svg
@@ -115,7 +119,7 @@ export function Door({
           strokeWidth="2"
           strokeLinecap="round"
           strokeLinejoin="round"
-          className="mt-4 size-7 text-accent transition-transform duration-200 group-hover:translate-x-2 group-hover:text-background group-focus-visible:translate-x-2"
+          className="mt-[1.5vh] hidden size-7 text-accent [@media(min-height:821px)]:sm:block transition-transform duration-200 group-hover:translate-x-2 group-hover:text-background group-focus-visible:translate-x-2"
         >
           <path d="M4 12h15M13 6l6 6-6 6" />
         </svg>

@@ -30,4 +30,6 @@ export const INGREDIENTS: readonly Ingredient[] = [
 export const INGREDIENT_BY_ID: ReadonlyMap<string, Ingredient> = new Map(INGREDIENTS.map((i) => [i.id, i]));
 
 export const MAX_POT = 5;
+/** Most of one food the pot takes. 1 = a normal portion, 2 = a lot, 3 = the star of the dish. */
+export const MAX_QTY = 3;
 export const MAX_VARIANTS = 3;

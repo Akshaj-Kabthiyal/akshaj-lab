@@ -1,4 +1,5 @@
 import { PlateThumb } from "./Hearth";
+import { parseKey } from "./comboKey";
 import { INGREDIENT_BY_ID } from "./ingredients";
 import type { Dish } from "./types";
 
@@ -18,9 +19,8 @@ export function Journal({ journal }: { journal: Dish[] }) {
       ) : (
         <ul>
           {journal.map((d) => {
-            const names = d.comboKey
-              .split("+")
-              .map((id) => INGREDIENT_BY_ID.get(id)?.name ?? id)
+            const names = parseKey(d.comboKey)
+              .map((p) => `${INGREDIENT_BY_ID.get(p.id)?.name ?? p.id}${p.qty > 1 ? ` ×${p.qty}` : ""}`)
               .join(", ");
             return (
               <li key={d.id}>

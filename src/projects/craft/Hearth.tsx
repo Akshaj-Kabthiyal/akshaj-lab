@@ -1,4 +1,4 @@
-import { hash } from "./comboKey";
+import { hash, type PotItem } from "./comboKey";
 import { INGREDIENT_BY_ID } from "./ingredients";
 import type { Ingredient } from "./types";
 import { blend, CATEGORY_COLOR } from "./palette";
@@ -59,7 +59,7 @@ function spot(id: string) {
  * scene; the CSS only animates on top, so reduced motion still looks complete.
  */
 export function Hearth({
-  ids,
+  items,
   phase = "idle",
   emoji,
   firstDiscovery = false,
@@ -67,7 +67,8 @@ export function Hearth({
   bloomKey,
   label,
 }: {
-  ids: readonly string[];
+  /** Foods in the pot with their portions. A bigger portion is drawn as one bigger food. */
+  items: readonly PotItem[];
   phase?: HearthPhase;
   /** The finished dish, shown on a plate lifting out of the pot. */
   emoji?: string;
@@ -77,8 +78,11 @@ export function Hearth({
   bloomKey?: string;
   label: string;
 }) {
-  const foods = ids.map((id) => INGREDIENT_BY_ID.get(id)).filter((i): i is Ingredient => !!i);
-  const broth = blend(foods.map((f) => CATEGORY_COLOR[f.category]));
+  const foods = items
+    .map((p) => ({ ing: INGREDIENT_BY_ID.get(p.id), qty: p.qty }))
+    .filter((f): f is { ing: Ingredient; qty: number } => !!f.ing);
+  // Each portion adds its colour to the broth, so a big portion tints it more.
+  const broth = blend(foods.flatMap((f) => Array.from({ length: f.qty }, () => CATEGORY_COLOR[f.ing.category])));
   const cooking = phase === "cooking";
   const done = phase === "done";
 
@@ -207,11 +211,18 @@ export function Hearth({
           <ellipse className="h-broth" cx="160" cy="138" rx="62" ry="11" style={{ fill: broth }} />
           <ellipse className="h-sheen" cx="160" cy="138" rx="62" ry="11" />
 
-          {foods.map((f) => {
-            const s = spot(f.id);
+          {foods.map(({ ing, qty }) => {
+            const s = spot(ing.id);
             return (
-              <text key={f.id} className="h-food" x={s.x} y={s.y} style={{ animationDelay: `${s.delay}s` }}>
-                {f.emoji}
+              <text
+                key={ing.id}
+                className="h-food"
+                x={s.x}
+                y={s.y}
+                data-gone={done || undefined}
+                style={{ animationDelay: `${s.delay}s`, fontSize: [24, 36, 46][qty - 1] ?? 24 }}
+              >
+                {ing.emoji}
               </text>
             );
           })}

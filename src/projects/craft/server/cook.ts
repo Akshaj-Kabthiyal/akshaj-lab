@@ -1,7 +1,7 @@
 import "server-only";
 import Anthropic from "@anthropic-ai/sdk";
 import { supabaseAdmin } from "@/lib/supabase/server";
-import { comboKey } from "../comboKey";
+import { comboKey, parseKey, type PotItem } from "../comboKey";
 import { computeStats } from "../effects";
 import { INGREDIENT_BY_ID } from "../ingredients";
 import { METHODS, type CookResponse, type Dish, type Method } from "../types";
@@ -26,8 +26,8 @@ type Draft = Omit<DishRow, "id" | "combo_key" | "variant">;
 
 const BLOCKLIST = /\b(vodka|whiskey|whisky|beer|wine|rum|tequila|cocaine|poison|bleach)\b/i;
 
-function disaster(ids: string[]): Draft {
-  const names = ids.map((id) => INGREDIENT_BY_ID.get(id)?.name ?? id);
+function disaster(items: PotItem[]): Draft {
+  const names = items.map((i) => INGREDIENT_BY_ID.get(i.id)?.name ?? i.id);
   return {
     name: "Kitchen Disaster",
     emoji: "💥",
@@ -57,7 +57,17 @@ function validate(raw: unknown): Draft | null {
   return { name, emoji, cuisine, method: method as Method, steps: steps as string[], flavor, is_dubious };
 }
 
-async function generate(ids: string[], variant: number): Promise<Draft | "error"> {
+/** Amounts are only sent for portions above normal, so a plain pot reads exactly as it did before portions existed. */
+function promptInput(items: PotItem[], variant: number) {
+  const amounts = Object.fromEntries(items.filter((i) => i.qty > 1).map((i) => [i.id, i.qty]));
+  return {
+    ingredients: items.map((i) => i.id),
+    ...(Object.keys(amounts).length ? { amounts } : {}),
+    variant,
+  };
+}
+
+async function generate(items: PotItem[], variant: number): Promise<Draft | "error"> {
   const anthropic = new Anthropic();
   try {
     const res = await anthropic.messages.create({
@@ -65,16 +75,16 @@ async function generate(ids: string[], variant: number): Promise<Draft | "error"
       max_tokens: 2000,
       output_config: { effort: "low", format: { type: "json_schema", schema: DISH_SCHEMA } },
       system: [{ type: "text", text: SYSTEM_PROMPT, cache_control: { type: "ephemeral" } }],
-      messages: [{ role: "user", content: JSON.stringify({ ingredients: ids, variant }) }],
+      messages: [{ role: "user", content: JSON.stringify(promptInput(items, variant)) }],
     });
     // A refusal or a truncated answer becomes a (cached) Kitchen Disaster rather than an error.
-    if (res.stop_reason !== "end_turn") return disaster(ids);
+    if (res.stop_reason !== "end_turn") return disaster(items);
     const block = res.content.find((b) => b.type === "text");
-    if (!block || block.type !== "text") return disaster(ids);
+    if (!block || block.type !== "text") return disaster(items);
     try {
-      return validate(JSON.parse(block.text)) ?? disaster(ids);
+      return validate(JSON.parse(block.text)) ?? disaster(items);
     } catch {
-      return disaster(ids);
+      return disaster(items);
     }
   } catch (err) {
     console.error("craft: generation failed", err instanceof Error ? err.message : err);
@@ -83,7 +93,7 @@ async function generate(ids: string[], variant: number): Promise<Draft | "error"
 }
 
 function toDish(row: DishRow): Dish {
-  const ids = row.combo_key.split("+");
+  const items = parseKey(row.combo_key);
   return {
     id: row.id,
     comboKey: row.combo_key,
@@ -95,7 +105,7 @@ function toDish(row: DishRow): Dish {
     steps: row.steps,
     flavor: row.flavor,
     isDubious: row.is_dubious,
-    stats: computeStats(ids, row.method, row.is_dubious, row.variant),
+    stats: computeStats(items, row.method, row.is_dubious, row.variant),
   };
 }
 
@@ -130,12 +140,12 @@ async function recordDiscovery(dishId: string, playerId: string | null): Promise
 }
 
 export async function cook(
-  ids: string[],
+  items: PotItem[],
   variant: number,
   playerId: string | null,
   ipHash: string,
 ): Promise<CookResponse> {
-  const key = comboKey(ids);
+  const key = comboKey(items);
   const db = supabaseAdmin();
 
   const found = await db.from("craft_dishes").select("*").eq("combo_key", key).eq("variant", variant).maybeSingle();
@@ -150,7 +160,7 @@ export async function cook(
     if (limit === "kitchen_closed") {
       return { ok: false, error: "kitchen_closed", message: "The kitchen is closed for today. Known dishes still work." };
     }
-    const draft = await generate(ids, variant);
+    const draft = await generate(items, variant);
     if (draft === "error") {
       return { ok: false, error: "server_error", message: "The chef dropped the pan. Try again in a moment." };
     }

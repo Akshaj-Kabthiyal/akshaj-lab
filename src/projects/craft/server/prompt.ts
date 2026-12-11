@@ -2,12 +2,12 @@ import "server-only";
 import { METHODS } from "../types";
 
 /** Bump when the prompt or schema changes meaningfully; stored on every dish. */
-export const PROMPT_VERSION = 2;
+export const PROMPT_VERSION = 3;
 
 /** Frozen on purpose: identical bytes every call keeps the prompt cache warm. */
 export const SYSTEM_PROMPT = `You are the recipe engine for a casual cooking game.
 
-You receive JSON like {"ingredients":["egg","tomato"],"variant":1}. Ingredient values are ids of real foods.
+You receive JSON like {"ingredients":["egg","tomato"],"amounts":{"egg":3},"variant":1}. Ingredient values are ids of real foods. "amounts" is optional and maps an id to how much of it is in the pot: 2 is a generous portion, 3 is a big portion that should be the star of the dish. A food missing from amounts is a normal portion. Let the amounts shape the dish: a big portion of one food should dominate it, and the steps should reflect that.
 
 Name ONE real, recognizable home-cooked dish that uses all or most of the ingredients, the way a home cook with a stocked pantry would make it (salt, oil, water and basic spices may be assumed). Prefer well-known dishes from any cuisine in the world.
 

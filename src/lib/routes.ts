@@ -17,7 +17,7 @@ export const rooms: Room[] = [
 /** What lives inside the Fun section. Add a new toy here. */
 export const funRooms: Room[] = [
   { href: "/fog", label: "Fog", blurb: "A fog-of-war exploration experiment.", status: "Soon" },
-  { href: "/craft", label: "Craft", blurb: "A recipe-discovery toy.", status: "Soon" },
+  { href: "/craft", label: "Simmer", blurb: "A recipe-discovery toy.", status: "Soon" },
 ];
 
 /** Sub-routes that belong to a top-level door, so the nav keeps it highlighted. */

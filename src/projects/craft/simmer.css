@@ -260,6 +260,24 @@
 .simmer-incpot button:hover {
   background: color-mix(in oklab, var(--pig) 22%, transparent);
 }
+.simmer-incpot b {
+  color: var(--turmeric);
+  font-weight: 700;
+}
+.simmer-qty {
+  position: absolute;
+  right: -0.45rem;
+  bottom: -0.35rem;
+  min-width: 1.5rem;
+  padding: 0 0.3rem;
+  border-radius: 999px;
+  background: var(--ember);
+  color: #1f1510;
+  font-size: 0.75rem;
+  font-weight: 700;
+  line-height: 1.4;
+  text-align: center;
+}
 .simmer-dot {
   width: 0.6rem;
   height: 0.6rem;
@@ -576,6 +594,17 @@
 }
 .hearth.is-cooking .h-food {
   animation-duration: 0.5s;
+}
+/* once the dish is plated the foods have become it: they sink out of the broth */
+.hearth .h-food[data-gone] {
+  opacity: 0;
+  animation: h-sink 0.45s ease-in;
+}
+@keyframes h-sink {
+  from {
+    opacity: 1;
+    transform: translateY(0);
+  }
 }
 .hearth .h-bubble {
   fill: none;
@@ -905,6 +934,65 @@
   font-size: 0.875rem;
   font-variant-numeric: tabular-nums;
   line-height: 1.9;
+}
+.simmer-ings {
+  max-width: 38rem;
+  margin-top: 1.5rem;
+}
+.simmer-ings-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem 1rem;
+}
+.simmer-ings h3 {
+  margin: 0;
+  color: #9a6a0c;
+  font-family: var(--font-display);
+  font-size: 0.8125rem;
+  font-weight: 500;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+.simmer-units {
+  display: inline-flex;
+  border: 2px solid var(--ink);
+  border-radius: 999px;
+  overflow: hidden;
+}
+.simmer-units button {
+  min-height: 2.75rem;
+  min-width: 4.5rem;
+  padding: 0 0.9rem;
+  color: var(--ink);
+  font-size: 0.875rem;
+}
+.simmer-units button[aria-pressed="true"] {
+  background: var(--ink);
+  color: #f3e6c8;
+}
+.simmer-ings ul {
+  margin: 0.5rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+.simmer-ings li {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.5rem 0;
+  border-top: 1px dashed var(--card-rule);
+}
+.simmer-ings li b {
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+.simmer-card-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
 }
 .simmer-again {
   margin-top: 1.5rem;
