@@ -9,8 +9,8 @@ export type Room = {
 
 /** Top-level doors: hub and nav. Add a new section here. */
 export const rooms: Room[] = [
-  { href: "/about", label: "About", blurb: "Who I am and what I do.", status: "Live" },
-  { href: "/fun", label: "Fun", blurb: "Games, maps and toys I'm playing with.", status: "Building", large: true },
+  { href: "/about", label: "About", blurb: "Who I am and what I do.", status: "Live", large: true },
+  { href: "/fun", label: "Fun", blurb: "Games, maps and toys I'm playing with.", status: "Building" },
   { href: "/work", label: "Work", blurb: "Work projects, kept separate from the fun stuff.", status: "Soon" },
 ];
 

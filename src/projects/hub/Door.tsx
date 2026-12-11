@@ -1,7 +1,6 @@
 "use client";
 
 import Link from "next/link";
-import { useRef } from "react";
 import type { Room } from "@/lib/routes";
 
 /* Hover previews are decoration only (aria-hidden); the door works the same without them. */
@@ -31,63 +30,33 @@ function RulerPreview() {
   );
 }
 
-/* Fun: a fogged playground. The cursor wipes the fog away and finds the toys hiding in it. */
-const FUN_CHIPS = [
-  { t: "fog", x: "58%", y: "14%", r: "-6deg" },
-  { t: "craft", x: "74%", y: "32%", r: "5deg" },
-  { t: "fire", x: "46%", y: "46%", r: "-4deg" },
-  { t: "+", x: "60%", y: "50%", r: "0deg", plain: true },
-  { t: "water", x: "66%", y: "58%", r: "6deg" },
-  { t: "steam", x: "82%", y: "66%", r: "-5deg", accent: true },
-  { t: "map", x: "36%", y: "24%", r: "4deg" },
-  { t: "?", x: "88%", y: "18%", r: "-8deg", accent: true },
-];
-
+/* Fun: a small cooking pot (a nod to the Simmer game). Steam is faintly there at rest and rises on hover. */
 function FunPreview() {
-  // Light-on-dark at rest, flips to dark-on-cream when the card is hovered or focused.
-  const pill = (accent?: boolean) =>
-    accent
-      ? "bg-accent text-background"
-      : "border-2 border-foreground/40 text-foreground/70 group-hover:border-background/70 group-hover:text-background group-focus-visible:border-background/70 group-focus-visible:text-background";
+  const steam = (d: string, delay: number) => (
+    <path
+      d={d}
+      className="stroke-accent opacity-60 transition-all duration-700 ease-out motion-reduce:transition-none group-hover:-translate-y-1.5 group-hover:opacity-100 group-focus-visible:-translate-y-1.5 group-focus-visible:opacity-100"
+      style={{ transitionDelay: `${delay}ms` }}
+    />
+  );
   return (
-    <>
-      {/* Phones: a small static row, since there's no hover. */}
-      <div aria-hidden className="pointer-events-none absolute left-5 top-16 flex items-center gap-2 text-sm font-semibold sm:hidden">
-        <span className={`rounded-full px-3 py-0.5 ${pill()}`}>fire</span>
-        <span className="text-foreground/50">+</span>
-        <span className={`rounded-full px-3 py-0.5 ${pill()}`}>water</span>
-        <span className="text-foreground/50">=</span>
-        <span className={`rounded-full px-3 py-0.5 ${pill(true)}`}>steam</span>
-      </div>
-
-      <div
-        aria-hidden
-        className="pointer-events-none absolute inset-0 hidden opacity-0 transition-opacity duration-300 group-hover:opacity-100 sm:block [background-image:radial-gradient(currentColor_1.5px,transparent_1.5px)] [background-size:18px_18px] text-background/25"
-      />
-      {/* Toys scattered on the card, visible at rest so the card isn't empty. */}
-      <div aria-hidden className="pointer-events-none absolute inset-0 hidden sm:block">
-        {FUN_CHIPS.map((c) =>
-          c.plain ? (
-            <span key={c.t} className="absolute text-xl font-bold text-foreground/40 group-hover:text-background/60" style={{ left: c.x, top: c.y }}>
-              {c.t}
-            </span>
-          ) : (
-            <span
-              key={c.t}
-              className={`absolute rounded-full px-3 py-1 text-sm font-semibold ${pill(c.accent)}`}
-              style={{ left: c.x, top: c.y, rotate: c.r }}
-            >
-              {c.t}
-            </span>
-          ),
-        )}
-      </div>
-      {/* Fog layer: appears on hover, opaque cream with a hole that follows the pointer. */}
-      <div
-        aria-hidden
-        className="pointer-events-none absolute inset-0 hidden bg-foreground opacity-0 transition-opacity duration-300 group-hover:opacity-100 sm:block [mask-image:radial-gradient(circle_110px_at_var(--x,70%)_var(--y,40%),transparent_0,transparent_70%,#000_100%)]"
-      />
-    </>
+    <svg
+      aria-hidden
+      viewBox="0 0 72 60"
+      fill="none"
+      strokeWidth="2.5"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      className="pointer-events-none absolute left-5 top-5 h-14 w-[4.5rem] stroke-foreground/70 transition-colors duration-200 group-hover:stroke-background group-focus-visible:stroke-background sm:left-6 sm:top-6"
+    >
+      {steam("M26 18c-4-4 4-6 0-11", 0)}
+      {steam("M36 18c-4-4 4-6 0-11", 120)}
+      {steam("M46 18c-4-4 4-6 0-11", 240)}
+      <path d="M12 26h48" />
+      <path d="M14 26v14a14 14 0 0 0 14 14h16a14 14 0 0 0 14-14V26" />
+      <path d="M14 31H7M58 31h7" />
+      <path d="M32 22h8" />
+    </svg>
   );
 }
 
@@ -115,21 +84,10 @@ export function Door({
   preview?: "ruler" | "fun" | "lines";
   featured: boolean;
 }) {
-  const ref = useRef<HTMLAnchorElement>(null);
-
-  function onMove(e: React.PointerEvent) {
-    if (preview !== "fun" || e.pointerType !== "mouse" || !ref.current) return;
-    const r = ref.current.getBoundingClientRect();
-    ref.current.style.setProperty("--x", `${e.clientX - r.left}px`);
-    ref.current.style.setProperty("--y", `${e.clientY - r.top}px`);
-  }
-
   return (
     <Link
-      ref={ref}
       href={room.href}
-      onPointerMove={onMove}
-      className={`group relative flex h-full ${featured ? "min-h-72" : "min-h-48"} flex-col justify-between overflow-hidden rounded-2xl border border-border bg-surface p-5 transition-all duration-200 active:translate-y-0 active:scale-[0.99] hover:-translate-y-1 hover:border-foreground hover:bg-foreground hover:text-background focus-visible:-translate-y-1 focus-visible:bg-foreground focus-visible:text-background sm:p-6`}
+      className={`group relative flex h-full ${featured ? "min-h-72" : "min-h-64"} flex-col justify-between overflow-hidden rounded-2xl border border-border bg-surface p-5 transition-all duration-200 active:translate-y-0 active:scale-[0.99] hover:-translate-y-1 hover:border-foreground hover:bg-foreground hover:text-background focus-visible:-translate-y-1 focus-visible:bg-foreground focus-visible:text-background sm:p-6`}
     >
       {preview === "ruler" && <RulerPreview />}
       {preview === "fun" && <FunPreview />}
