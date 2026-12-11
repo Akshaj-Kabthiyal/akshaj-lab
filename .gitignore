@@ -27,3 +27,7 @@ npm-debug.log*
 
 # design mockups
 About@2x.png
+
+# resumes (contain private contact details)
+*.docx
+*.pdf
